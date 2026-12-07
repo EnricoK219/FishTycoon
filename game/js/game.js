@@ -530,6 +530,7 @@ function frame(now) {
     if (r.total > 0) report = [r, away];
   }
   Loader.run(() => {
+    try { const rn = localStorage.getItem('angeltycoon_reset_notice'); if (rn) { localStorage.removeItem('angeltycoon_reset_notice'); setTimeout(() => UI.toast(ICONS.globe, rn === 'admin' ? 'Globaler Reset durchgeführt' : 'Das Spiel wurde zurückgesetzt', rn === 'admin' ? 'Alle Online-Daten wurden gelöscht – neuer Start!' : 'Der Admin hat alle Spielstände zurückgesetzt – viel Spaß beim Neustart!', '#ff9ae8'), 1500); } } catch (e) {}
     Music.start();
     const after = () => { if (report) UI.offlineReport(report[0], report[1]); };
     const creator = () => { if (!S.appearanceSet) UI.openCreator(true, () => Cutscene.play(after)); else after(); };

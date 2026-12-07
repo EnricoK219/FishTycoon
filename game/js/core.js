@@ -38,7 +38,7 @@ function newState() {
     areaCaught: AREAS.map(() => 0),
     fishers: AREAS.map(() => [0, 1, 2, 3, 4, 5].map(newFisher)),
     upgrades: { luck: 0, speed: 0, double: 0, value: 0, offline: 0, autosell: 0, ultra: 0, variant: 0, manual: 0, perfect: 0, triple: 0, deep: 0, bonus: 0, quest: 0, hire: 0, goldval: 0, items: 0, potion: 0, mats: 0, smith: 0, clone: 0, dice: 0 },
-    prestige: 0, crystals: 0, bossUp: {}, bossPend: {}, bossDone: {}, bossLog: [],
+    epochSeen: Date.now(), prestige: 0, crystals: 0, bossUp: {}, bossPend: {}, bossDone: {}, bossLog: [],
     bait: 0, crew: null, crewClaimed: {}, visitLog: {}, guestbook: [], visitors: [], trades: {}, duels: {},
     friends: {}, ev: { id: '', n: {} }, evHist: {}, evClaimed: {}, season: { id: '', c: 0, b: 0, bf: '', bv: 0 }, seasonPaid: '',
     autoSell: RARITIES.map(() => false),
@@ -55,6 +55,7 @@ function newState() {
 
 // Alte/unvollständige Spielstände auffüllen (inkl. Umstellung Angel-Stufen -> Ausrüstung)
 function migrateState(s) {
+  if (s.epochSeen === undefined) s.epochSeen = 1;   // alte Spielstände: vor jedem globalen Reset entstanden
   const d = newState();
   for (const k in d) if (s[k] === undefined) s[k] = d[k];
   for (const k in d.stats) if (s.stats[k] === undefined) s.stats[k] = d.stats[k];

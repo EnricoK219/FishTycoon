@@ -50,16 +50,17 @@ Spielstand: automatisch alle 10 s (localStorage im App-Datenordner)
        "at_feed":   { ".read": true, "$key":  { ".write": true } },
        "at_visits": { ".read": true, "$owner": { "$k": { ".write": true } } },
        "at_inbox":  { ".read": true, "$pid": { "$k": { ".write": true } } },
-       "at_trades": { ".read": true, "$id": { ".write": "!data.exists()", "res": { ".write": "!data.exists()" }, "fin": { ".write": "!data.exists()" } } },
-       "at_duels":  { ".read": true, "$id": { ".write": "!data.exists()", "b": { ".write": "!data.exists()" }, "fin": { ".write": "!data.exists()" } } },
+       "at_trades": { ".read": true, "$id": { ".write": "!data.exists() || !newData.exists()", "res": { ".write": "!data.exists()" }, "fin": { ".write": "!data.exists()" } } },
+       "at_duels":  { ".read": true, "$id": { ".write": "!data.exists() || !newData.exists()", "b": { ".write": "!data.exists()" }, "fin": { ".write": "!data.exists()" } } },
        "at_crews":  { ".read": true, "$cid": { ".write": true } },
        "at_crewweek": { ".read": true, "$week": { "$cid": { "$pid": { ".write": true } } } },
-       "at_boss":   { ".read": true, "$b": { ".write": true } }
+       "at_boss":   { ".read": true, "$b": { ".write": true } },
+       "at_meta":   { "epoch": { ".read": true }, ".write": "newData.child('pw').val() === 'DEIN-ADMIN-PASSWORT'" }
      }
    }
    (Wenn das Projekt auch vom Coin Clicker benutzt wird: dessen Regeln drin lassen und nur ergänzen.)
    at_events = Wochen-Events, at_season = Wochen-Rangliste, at_feed = Welt-Feed, at_visits = Besuche,
-   at_inbox = Posteingang, at_trades = Handel, at_duels = Duelle, at_crews/at_crewweek = Angelvereine, at_boss = Weltboss
+   at_inbox = Posteingang, at_trades = Handel, at_duels = Duelle, at_crews/at_crewweek = Angelvereine, at_boss = Weltboss, at_meta = globaler Reset (Admin-Passwort steht NUR in den Regeln, nie im Code)
 4. Datenbank-URL kopieren und entweder
    - im Spiel unter Profil -> Spieler suchen eintragen, oder
    - in game/js/online.js bei ONLINE_DEFAULT_URL eintragen und neu bauen (dann müssen Freunde nichts eintragen)

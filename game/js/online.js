@@ -16,11 +16,12 @@ const ONLINE_RULES = `{
     "at_feed":   { ".read": true, "$key":  { ".write": true } },
     "at_visits": { ".read": true, "$owner": { "$k": { ".write": true } } },
     "at_inbox":  { ".read": true, "$pid": { "$k": { ".write": true } } },
-    "at_trades": { ".read": true, "$id": { ".write": "!data.exists()", "res": { ".write": "!data.exists()" }, "fin": { ".write": "!data.exists()" } } },
-    "at_duels":  { ".read": true, "$id": { ".write": "!data.exists()", "b": { ".write": "!data.exists()" }, "fin": { ".write": "!data.exists()" } } },
+    "at_trades": { ".read": true, "$id": { ".write": "!data.exists() || !newData.exists()", "res": { ".write": "!data.exists()" }, "fin": { ".write": "!data.exists()" } } },
+    "at_duels":  { ".read": true, "$id": { ".write": "!data.exists() || !newData.exists()", "b": { ".write": "!data.exists()" }, "fin": { ".write": "!data.exists()" } } },
     "at_crews":  { ".read": true, "$cid": { ".write": true } },
     "at_crewweek": { ".read": true, "$week": { "$cid": { "$pid": { ".write": true } } } },
-    "at_boss":   { ".read": true, "$b": { ".write": true } }
+    "at_boss":   { ".read": true, "$b": { ".write": true } },
+    "at_meta":   { "epoch": { ".read": true }, ".write": "newData.child('pw').val() === 'DEIN-ADMIN-PASSWORT'" }
   }
 }`;
 
@@ -67,6 +68,7 @@ const Online = {
   },
   async submit() {
     if (!this.enabled) { this.status = 'aus'; return; }
+    try { if (await this.checkEpoch()) return; } catch (e) {}
     try { await this.req('players/' + S.playerId, { method: 'PUT', body: this.snapshot() }); this.status = 'online'; this.lastSync = Date.now(); this.lastError = ''; }
     catch (e) { this.status = 'fehler'; this.lastError = (e && e.name === 'TypeError') ? 'Keine Verbindung zum Server (Internet/Firewall?)' : (e.message || String(e)); return; }
     // Wochen-Event-Beitrag & Saison-Werte
@@ -178,5 +180,38 @@ const Online = {
     const res = await this.req('players', { q: '?orderBy=' + enc(field) + '&limitToLast=25' });
     return Object.values(res || {}).filter(p => p && p.id).sort((a, b) => (b[field] || 0) - (a[field] || 0));
   },
+  // ---------- Globaler Reset (Admin) ----------
+  // at_meta/epoch = Zeitpunkt des letzten globalen Resets. Ist er neuer als der eigene, wird der Spielstand gelöscht.
+  async checkEpoch() {
+    const e = await this.req('at_meta/epoch');
+    if (!(e > 0)) return false;
+    if (e > (S.epochSeen || 0)) { globalResetLocal(e); return true; }
+    return false;
+  },
+  async shallow(path) { const r = await this.req(path, { q: '?shallow=true' }); return Object.keys(r || {}); },
+  async adminReset(pw, progress) {
+    const epoch = Date.now();
+    try { await this.req('at_meta', { method: 'PUT', body: { epoch, pw } }); }
+    catch (e) { throw new Error(/401|Berechtigung/.test(e.message) ? 'Falsches Admin-Passwort (oder Regel „at_meta“ fehlt in Firebase)' : e.message); }
+    // alles löschen – jeweils auf der Ebene, auf der die Regeln Schreiben erlauben
+    const del = p => this.req(p, { method: 'DELETE' }).catch(() => {});
+    const levels = { players: 1, at_feed: 1, at_trades: 1, at_duels: 1, at_crews: 1, at_boss: 1, at_events: 2, at_season: 2, at_visits: 2, at_inbox: 2, at_crewweek: 3 };
+    let n = 0;
+    const walk = async (path, depth) => {
+      const keys = await this.shallow(path).catch(() => []);
+      for (let i = 0; i < keys.length; i += 6) {
+        await Promise.all(keys.slice(i, i + 6).map(k => depth <= 1 ? del(path + '/' + encodeURIComponent(k)).then(() => { n++; progress && progress(n); }) : walk(path + '/' + encodeURIComponent(k), depth - 1)));
+      }
+    };
+    for (const root in levels) await walk(root, levels[root]);
+    return { epoch, n };
+  },
   async get(id) { return this.req('players/' + encodeURIComponent(id)); },
 };
+
+function globalResetLocal(epoch, byAdmin) {
+  try { localStorage.setItem('angeltycoon_reset_notice', byAdmin ? 'admin' : 'global'); } catch (e) {}
+  S = newState(); S.epochSeen = epoch;
+  saveGame();
+  setTimeout(() => { saveGame(); location.reload(); }, 600);
+}

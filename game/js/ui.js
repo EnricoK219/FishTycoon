@@ -149,6 +149,16 @@ const UI = {
         if (doPrestige(S)) { this.close(); bgKey = ''; fx.flash = 0.9; fx.flashColor = '#ff9ae8'; fx.shake = 12; Sfx.play('unlock'); setTimeout(() => Sfx.play('legendary'), 300);
           this.toast(ICONS.star, 'PRESTIGE ' + S.prestige + '!', 'Neustart mit dauerhaften Boni – viel Erfolg!', '#ff9ae8'); saveGame(); }
         return; }
+      case 'adminReset': {
+        const pw = ((document.getElementById('inp-admin') || {}).value || '').trim();
+        if (!Online.enabled) { this.adminMsg = 'Online ist nicht eingerichtet.'; this.renderModal(true); return; }
+        if (!pw) { this.adminMsg = 'Bitte zuerst das Admin-Passwort eingeben.'; Sfx.play('error'); this.renderModal(true); return; }
+        if (!this.adminStep) { this.adminStep = true; this.adminMsg = 'Zur Sicherheit nochmal klicken (10 Sek.).'; this.renderModal(true); setTimeout(() => { this.adminStep = false; this.adminMsg = ''; if (this.modal) this.renderModal(true); }, 10000); return; }
+        this.adminStep = false; this.adminMsg = 'Lösche alle Online-Daten…'; this.renderModal(true);
+        Online.adminReset(pw, n => { this.adminMsg = 'Lösche alle Online-Daten… ' + n + ' Einträge'; if (this.modal) this.renderModal(true); })
+          .then(r => { this.adminMsg = 'Fertig: ' + r.n + ' Einträge gelöscht. Spiel startet neu…'; this.renderModal(true); setTimeout(() => globalResetLocal(r.epoch, true), 1200); })
+          .catch(e => { this.adminMsg = e.message; Sfx.play('error'); this.renderModal(true); });
+        return; }
       case 'backSearch': this.viewP = null; this.renderModal(true); return;
       case 'addFriend': if (d.id && d.id !== S.playerId) { S.friends[d.id] = { name: d.name || 'Angler', added: Date.now() }; this.friendCache = null; Sfx.play('buy'); this.toast(ICONS.userplus, 'Freund hinzugefügt', esc(d.name || ''), '#6aff7a'); } if (this.modal) this.renderModal(true); return;
       case 'removeFriend': delete S.friends[d.id]; this.friendCache = null; Sfx.play('click'); if (this.modal) this.renderModal(true); return;
@@ -284,7 +294,7 @@ const UI = {
     if (force || r.body !== this.lastHtml.body) {
       const st = bodyEl.scrollTop;
       const focused = document.activeElement && document.activeElement.id;
-      if (focused === 'inp-name' || focused === 'save-code' || focused === 'inp-search' || focused === 'inp-db' || (document.activeElement && (document.activeElement.classList.contains('vol') || document.activeElement.classList.contains('keepf') || document.activeElement.id === 'sel-anim'))) return; // Eingabe nicht stören
+      if (focused === 'inp-name' || focused === 'inp-admin' || focused === 'save-code' || focused === 'inp-search' || focused === 'inp-db' || (document.activeElement && (document.activeElement.classList.contains('vol') || document.activeElement.classList.contains('keepf') || document.activeElement.id === 'sel-anim'))) return; // Eingabe nicht stören
       bodyEl.innerHTML = r.body; bodyEl.scrollTop = st; this.lastHtml.body = r.body;
     }
   },
@@ -701,7 +711,10 @@ const UI = {
         '<textarea id="save-code" placeholder="Hier erscheint der Export-Code bzw. Code zum Importieren einfügen"></textarea>' +
         '<div class="btnrow"><button class="btn blue" data-act="export">Exportieren</button><button class="btn green" data-act="import">Importieren</button>' +
         '<button class="btn red" data-act="reset">' + (this.resetStep ? 'Wirklich ALLES löschen?' : 'Spielstand zurücksetzen') + '</button></div></div>' +
-        '<div class="hint small">Angel Tycoon v3.1 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
+        '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
+        '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
+        '<div class="hint small">Angel Tycoon v3.2 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },
