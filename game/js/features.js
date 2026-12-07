@@ -1,0 +1,339 @@
+// ============================================================
+//  ANGEL TYCOON v3.3 – Wetter & Tageszeit, Expeditionen, Begleiter,
+//  Login-Bonus, Aquarium, Fähigkeiten, Fischmarkt & Aufträge, Küche
+// ============================================================
+const Features = {
+  otterT: 0, petIcons: {}, aqFish: [], lastFlash: 0,
+
+  init() {
+    setInterval(() => this.tick(0.25), 250);
+    setTimeout(() => { if (loginReady(S) && !UI.modal && !VISIT) UI.open('login'); }, 4500);
+  },
+  tick(dt) {
+    if (!S) return;
+    ensureMarket(S); ensureOrders(S);
+    // Otter fängt selbst Fische
+    if (!VISIT && S.pet === 'otter' && S.pets.otter !== undefined) {
+      this.otterT += dt;
+      if (this.otterT >= petOtterTime(S.pets.otter)) { this.otterT = 0; this.otterCatch(); }
+    }
+    // fertige Expeditionen melden
+    S.exped.forEach(X => { if (X.end <= Date.now() && !X.told) { X.told = true; UI.toast(ICONS.compass, 'Expedition zurück!', AREAS[X.a].fishers[X.i].name + ' ist von „' + EXPEDITIONS.find(e => e.id === X.e).name + '“ zurück – Beute abholen!', '#ffb03a'); } });
+    // Gericht abgelaufen
+    if (S.dish && S.dish.until <= Date.now() && !S.dish.told) { S.dish.told = true; xbInvalidate(); }
+    this.renderChip();
+  },
+  otterCatch() {
+    const a = S.currentArea, f = rollFish(a, areaLuck(S, a)), vr = rollVariant(), res = addFish(S, f, 1, vr), drops = rollItems(S, a, 1);
+    const p = { x: PLAYER_POS.x + 80, y: PLAYER_POS.y + 6 };
+    onCatch(f, 1, res, p, { x: p.x + 40, y: p.y - 60 }, false, false, { drops, vr });
+  },
+  badges() {
+    const now = Date.now();
+    return {
+      expedition: S.exped.filter(X => X.end <= now).length,
+      login: loginReady(S) ? 1 : 0,
+      orders: S.orders.filter(o => o && !o.wait && (S.inventory[o.fish] || 0) >= o.n).length,
+      skills: Math.max(0, skillPoints(S) - skillSpent(S)) > 0 ? 1 : 0,
+    };
+  },
+
+  // ---------------- Wetter-Anzeige oben links ----------------
+  renderChip() {
+    let el = document.getElementById('weather-chip');
+    if (!el) { el = document.createElement('div'); el.id = 'weather-chip'; el.dataset.act = 'f_weatherInfo'; document.getElementById('ui').insertBefore(el, document.getElementById('modal-root')); }
+    const now = Date.now(), w = weatherAt(now), D = daytimeNow(now), a = viewArea();
+    const night = D.id === 'night';
+    const h = '<i class="wc-ic">' + ICONS['w_' + w.W.icon] + '</i><div><div class="wc-top"><b>' + weatherName(w.W, a) + '</b> · <span class="wc-day ' + D.id + '">' + (night ? ICONS.moon : '') + D.name + '</span></div>' +
+      '<div class="wc-sub">' + w.W.text + (D.eff && Object.keys(D.eff).length ? ' · ' + D.text : '') + '</div><div class="wc-time">Wetterwechsel in ' + fmtClock((w.end - now) / 1000) + '</div></div>' +
+      (this.chipOpen ? '<div class="wc-fc">' + this.forecastHtml() + '</div>' : '');
+    if (h !== this._chip) { el.innerHTML = h; this._chip = h; }
+    el.style.display = VISIT ? 'none' : '';
+  },
+  forecastHtml() {
+    let h = '<div class="wc-fc-t">Vorhersage</div>';
+    for (let k = 1; k <= 5; k++) { const w = weatherAt(Date.now() + k * WEATHER_SLOT); h += '<div class="wc-fc-r"><span>' + new Date(w.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '</span><i>' + ICONS['w_' + w.W.icon] + '</i><b>' + weatherName(w.W, viewArea()) + '</b></div>'; }
+    return h + '<div class="wc-fc-t">Tageszeiten (1 Tag = 24 Min.)</div>' + DAYTIME.map(d => '<div class="wc-fc-r"><b>' + d.name + '</b><span>' + d.text + '</span></div>').join('');
+  },
+
+  // ---------------- Himmel / Wetter auf dem Canvas ----------------
+  drawSky(ctx, t) {
+    const now = Date.now(), p = dayPhase(now), W = weatherAt(now).W, theme = AREAS[viewArea()].theme;
+    const ramp = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+    const night = Math.max(ramp(p, 0.66, 0.72) * (1 - ramp(p, 0.96, 1)), 1 - ramp(p, 0, 0.05)) * 0.85;
+    const dusk = ramp(p, 0.5, 0.6) * (1 - ramp(p, 0.68, 0.74));
+    const dawn = (1 - ramp(p, 0.04, 0.18)) * (1 - night);
+    ctx.save();
+    // Wolkenschatten
+    if (W.id === 'cloud' || W.id === 'rain' || W.id === 'storm') {
+      ctx.fillStyle = 'rgba(0,10,30,' + (W.id === 'cloud' ? 0.07 : 0.12) + ')'; ctx.fillRect(0, 0, 1600, 900);
+      ctx.globalAlpha = 0.08; ctx.fillStyle = '#001';
+      for (let i = 0; i < 4; i++) { const x = ((t * 18 + i * 470) % 2000) - 200, y = 140 + i * 190; ell(ctx, x, y, 260, 90); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+    // Sonnenstrahlen
+    if (W.id === 'sun' && night < 0.3) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 5; i++) { const a = 0.35 + i * 0.12 + Math.sin(t * 0.3 + i) * 0.02; ctx.fillStyle = 'rgba(255,240,180,' + (0.05 * (1 - night)) + ')';
+        ctx.beginPath(); ctx.moveTo(-40, -40); ctx.lineTo(Math.cos(a) * 2200, Math.sin(a) * 2200); ctx.lineTo(Math.cos(a + 0.05) * 2200, Math.sin(a + 0.05) * 2200); ctx.closePath(); ctx.fill(); }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // Tageszeit-Tönung
+    if (dawn > 0.01) { ctx.fillStyle = 'rgba(255,170,150,' + (0.1 * dawn) + ')'; ctx.fillRect(0, 0, 1600, 900); }
+    if (dusk > 0.01) { const g = ctx.createLinearGradient(0, 0, 0, 900); g.addColorStop(0, 'rgba(255,120,60,' + (0.22 * dusk) + ')'); g.addColorStop(1, 'rgba(140,60,160,' + (0.14 * dusk) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1600, 900); }
+    if (night > 0.01) {
+      const g = ctx.createRadialGradient(PLAYER_POS.x, PLAYER_POS.y - 60, 80, POND.x, POND.y, 950);
+      g.addColorStop(0, 'rgba(10,20,60,' + (0.18 * night) + ')'); g.addColorStop(1, 'rgba(5,10,40,' + (0.55 * night) + ')');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1600, 900);
+      // Sterne & Glühwürmchen
+      for (let i = 0; i < 40; i++) { const r = hash01(i * 7.3), r2 = hash01(i * 3.1 + 9), tw = 0.5 + 0.5 * Math.sin(t * 2 + i); ctx.globalAlpha = night * tw * 0.8; ctx.fillStyle = '#fff'; circ(ctx, r * 1600, r2 * 160 + 6, 1.4); ctx.fill(); }
+      for (let i = 0; i < 14; i++) { const x = (hash01(i) * 1600 + Math.sin(t * 0.4 + i) * 40), y = 300 + hash01(i + 50) * 520 + Math.cos(t * 0.6 + i) * 25; ctx.globalAlpha = night * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + i))); ctx.fillStyle = theme === 'volcano' ? '#ffb03a' : '#d8ff7a'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; circ(ctx, x, y, 2.4); ctx.fill(); }
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    }
+    // Niederschlag
+    if (W.id === 'rain' || W.id === 'storm') {
+      const n = W.id === 'storm' ? 220 : 130, snow = theme === 'mountain', ash = theme === 'volcano', star = theme === 'moon';
+      ctx.strokeStyle = ash ? 'rgba(90,80,80,0.6)' : star ? 'rgba(200,220,255,0.75)' : 'rgba(200,225,255,0.55)'; ctx.fillStyle = snow ? 'rgba(255,255,255,0.85)' : ctx.strokeStyle; ctx.lineWidth = star ? 2 : 1.6;
+      for (let i = 0; i < n; i++) {
+        const sp = snow || ash ? 70 : star ? 900 : 1100, sx = hash01(i * 1.7) * 1800 - 100, ph = hash01(i * 4.3);
+        const y = ((t * sp + ph * 1000) % 1000) - 50, x = sx + (snow || ash ? Math.sin(t + i) * 20 : -y * 0.25);
+        if (snow || ash) { circ(ctx, x, y, snow ? 2.6 : 2); ctx.fill(); }
+        else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (star ? 22 : 6), y + (star ? 30 : 18)); ctx.stroke(); }
+      }
+      if (W.id === 'storm') {   // Blitze
+        const sec = Math.floor(t * 2), r = hash01(sec * 13.7);
+        if (r > 0.94) { const k = (t * 2) % 1; if (k < 0.25) { ctx.fillStyle = 'rgba(255,255,255,' + (0.35 * (1 - k * 4)) + ')'; ctx.fillRect(0, 0, 1600, 900); } }
+      }
+    }
+    if (W.id === 'fog') {
+      for (let i = 0; i < 7; i++) { const x = ((t * (12 + i * 3) + i * 300) % 2200) - 300, y = 260 + i * 95; const g = ctx.createRadialGradient(x, y, 10, x, y, 320); g.addColorStop(0, 'rgba(235,240,245,0.32)'); g.addColorStop(1, 'rgba(235,240,245,0)'); ctx.fillStyle = g; ctx.fillRect(x - 320, y - 320, 640, 640); }
+      ctx.fillStyle = 'rgba(220,228,235,0.12)'; ctx.fillRect(0, 0, 1600, 900);
+    }
+    ctx.restore();
+  },
+
+  // ---------------- Begleiter zeichnen ----------------
+  drawPet(ctx, x, y, t, id, sc) {
+    id = id || S.pet; if (!id) return;
+    sc = sc || 1;
+    const P = PETS.find(p => p.id === id); if (!P) return;
+    const bob = Math.sin(t * 3) * 2;
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+    shadow(ctx, 0, 4, 26, 7);
+    ctx.translate(0, bob);
+    if (id === 'otter') {
+      ctx.beginPath(); ctx.moveTo(14, -6); ctx.quadraticCurveTo(36, -2, 34, 10); ctx.lineWidth = 7; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#7a4a2a'; ctx.stroke();
+      ell(ctx, 0, -14, 16, 18); fs(ctx, '#8a5a3a', 3);
+      ell(ctx, 0, -8, 10, 11); ctx.fillStyle = '#d8b088'; ctx.fill();
+      circ(ctx, 0, -36, 13); fs(ctx, '#8a5a3a', 3);
+      circ(ctx, -10, -46, 4); fs(ctx, '#7a4a2a', 2); circ(ctx, 10, -46, 4); fs(ctx, '#7a4a2a', 2);
+      ell(ctx, 0, -31, 8, 6); ctx.fillStyle = '#d8b088'; ctx.fill();
+      ctx.fillStyle = '#1a1010'; circ(ctx, -5, -38, 2.2); ctx.fill(); circ(ctx, 5, -38, 2.2); ctx.fill(); circ(ctx, 0, -32, 2.4); ctx.fill();
+      ctx.strokeStyle = '#1a1010'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-4, -31); ctx.lineTo(-14, -33); ctx.moveTo(4, -31); ctx.lineTo(14, -33); ctx.stroke();
+    } else if (id === 'cat') {
+      ctx.beginPath(); ctx.moveTo(12, -2); ctx.quadraticCurveTo(34, -6 + Math.sin(t * 2) * 6, 26, -28); ctx.lineWidth = 7; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = P.color; ctx.stroke();
+      ell(ctx, 0, -12, 15, 16); fs(ctx, P.color, 3);
+      circ(ctx, 0, -34, 13); fs(ctx, P.color, 3);
+      [[-1, 1], [1, 1]].forEach(([d]) => { ctx.beginPath(); ctx.moveTo(d * 4, -45); ctx.lineTo(d * 12, -54); ctx.lineTo(d * 13, -40); ctx.closePath(); fs(ctx, P.color, 2.5); });
+      ctx.fillStyle = '#ffe0c0'; ell(ctx, 0, -9, 8, 10); ctx.fill();
+      ctx.fillStyle = '#2a6a2a'; ell(ctx, -5, -36, 2.2, 3); ctx.fill(); ell(ctx, 5, -36, 2.2, 3); ctx.fill();
+      ctx.fillStyle = '#ff7a9a'; circ(ctx, 0, -30, 1.8); ctx.fill();
+    } else if (id === 'pelican') {
+      ell(ctx, 0, -18, 16, 20); fs(ctx, '#f4f4f4', 3);
+      ctx.beginPath(); ctx.moveTo(-4, -30); ctx.lineTo(-4, -44); ctx.lineWidth = 9; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#f4f4f4'; ctx.stroke();
+      circ(ctx, -4, -50, 9); fs(ctx, '#f4f4f4', 3);
+      ctx.beginPath(); ctx.moveTo(-10, -50); ctx.lineTo(-40, -46); ctx.quadraticCurveTo(-30, -34, -10, -42); ctx.closePath(); fs(ctx, '#ffb03a', 2.5);
+      ctx.fillStyle = '#1a1010'; circ(ctx, -6, -52, 1.8); ctx.fill();
+      ell(ctx, 8, -18, 8, 13, 0.3); ctx.fillStyle = '#d0d0d8'; ctx.fill();
+      ctx.strokeStyle = '#ffb03a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-4, 4); ctx.moveTo(4, 0); ctx.lineTo(4, 4); ctx.stroke();
+    } else if (id === 'gull') {
+      const fl = Math.sin(t * 6) * 6;
+      ell(ctx, 0, -16, 15, 11); fs(ctx, '#ffffff', 3);
+      ctx.beginPath(); ctx.moveTo(-2, -20); ctx.quadraticCurveTo(14, -34 - fl, 24, -22); ctx.quadraticCurveTo(12, -18, -2, -14); ctx.closePath(); fs(ctx, '#a8b0c0', 2.5);
+      circ(ctx, -12, -26, 8); fs(ctx, '#ffffff', 3);
+      ctx.beginPath(); ctx.moveTo(-19, -26); ctx.lineTo(-28, -24); ctx.lineTo(-19, -22); ctx.closePath(); fs(ctx, '#ffd23a', 2);
+      ctx.fillStyle = '#1a1010'; circ(ctx, -14, -28, 1.6); ctx.fill();
+      ctx.strokeStyle = '#ff9a4a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(-3, 2); ctx.moveTo(3, -6); ctx.lineTo(3, 2); ctx.stroke();
+    } else if (id === 'turtle') {
+      ell(ctx, -22, -8, 8, 6); fs(ctx, '#8ad88a', 2.5);
+      ctx.fillStyle = '#1a1010'; circ(ctx, -25, -10, 1.6); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, -6, 22, 18, 0, Math.PI, 0); ctx.closePath(); fs(ctx, '#3a8a4a', 3);
+      ctx.strokeStyle = '#2a5a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-8, -6); ctx.lineTo(-4, -20); ctx.lineTo(6, -20); ctx.lineTo(9, -6); ctx.moveTo(-4, -20); ctx.lineTo(-14, -14); ctx.moveTo(6, -20); ctx.lineTo(16, -14); ctx.stroke();
+      [[-14, 0], [12, 0]].forEach(([dx]) => { ell(ctx, dx, -2, 6, 4); fs(ctx, '#8ad88a', 2); });
+    }
+    ctx.restore();
+  },
+  petIcon(id, size) {
+    const k = id + size; if (this.petIcons[k]) return this.petIcons[k];
+    const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+    const sc = size / 80; x.save(); x.scale(1, 1); this.drawPet(x, size / 2, size * 0.86, 0, id, sc * 1.1); x.restore();
+    return (this.petIcons[k] = c.toDataURL());
+  },
+
+  // ---------------- Fenster ----------------
+  rewardHtml(r) { return '<span class="rw"><i class="ic">' + ICONS.coin + '</i>' + fmt(r.coins) + '</span>' + UI.itemRewardHtml(r.items || {}) + (r.crystals ? '<span class="rw cr-txt"><i class="ic">' + ICONS.crystal + '</i>' + r.crystals + '</span>' : ''); },
+  panels: {
+    expedition() {
+      const slots = expedSlots(S), now = Date.now();
+      let body = '<div class="inv-head"><div>Schicke Fischer auf Reisen – sie fischen in der Zeit nicht, bringen aber Coins, Items und seltene Fische mit. <b>' + S.exped.length + '/' + slots + '</b> Plätze belegt.</div></div>';
+      if (S.exped.length) {
+        body += '<div class="section-title">Unterwegs</div><div class="list">' + S.exped.map((X, k) => {
+          const E = EXPEDITIONS.find(e => e.id === X.e), F = AREAS[X.a].fishers[X.i], pc = Math.min(1, (now - X.start) / (X.end - X.start)), done = X.end <= now;
+          return '<div class="row ex-row' + (done ? ' done' : '') + '"><img class="lb-av" src="' + charIcon(fisherLook(X.a, X.i, S.fishers[X.a][X.i].gear), 60) + '"><div class="grow"><div class="name">' + F.name + ' <span class="sub">· ' + E.name + '</span></div>' +
+            '<div class="bar"><div style="width:' + (pc * 100) + '%"></div><span>' + (done ? 'Zurück!' : fmtDur((X.end - now) / 1000)) + '</span></div></div>' +
+            (done ? '<button class="btn gold" data-act="f_exClaim" data-k="' + k + '">Beute abholen</button>' : '') + '</div>';
+        }).join('') + '</div>';
+      }
+      const avail = []; for (let a = 0; a < S.unlockedAreas; a++) S.fishers[a].forEach((fs, i) => { if (fs.hired && !fisherAway(S, a, i)) avail.push({ a, i, name: AREAS[a].fishers[i].name, rate: fisherCoinRate(S, a, i) }); });
+      avail.sort((x, y) => y.rate - x.rate);
+      body += '<div class="section-title">Ziele</div><div class="ex-grid">' + EXPEDITIONS.map(E => {
+        const locked = S.unlockedAreas <= E.needArea;
+        return '<div class="ex-card' + (locked ? ' locked' : '') + '"><div class="name">' + E.name + '</div><div class="sub">' + E.desc + '</div><div class="ex-meta">' + ICONS.clock + fmtDur(E.time) + ' · ~' + E.rolls + ' Item-Würfe · ' + E.fishRolls + ' Glücksfische' + (E.crystals ? ' · Kristalle' : '') + '</div>' +
+          (locked ? '<div class="sub">' + ICONS.lock + ' ab ' + AREAS[E.needArea].name + '</div>' :
+            '<select id="ex-sel-' + E.id + '" class="keepf">' + (avail.length ? avail.map(f => '<option value="' + f.a + ':' + f.i + '">' + f.name + ' (' + AREAS[f.a].name + ') · ~' + fmt(f.rate * E.time * E.coins) + ' Coins</option>').join('') : '<option value="">Kein freier Fischer</option>') + '</select>' +
+            '<button class="btn green ' + (avail.length && S.exped.length < slots ? '' : 'disabled') + '" data-act="f_exStart" data-e="' + E.id + '">Losschicken</button>') + '</div>';
+      }).join('') + '</div>';
+      return { title: 'Expeditionen', body };
+    },
+    pets() {
+      let body = '<div class="inv-head"><div>Begleiter sitzen neben dir am Teich. <b>Ein Begleiter ist aktiv</b> – gekaufte Begleiter und ihre Stufen bleiben auch nach Prestige.</div></div><div class="pet-grid">';
+      PETS.forEach(P => {
+        const own = S.pets[P.id] !== undefined, l = own ? S.pets[P.id] : 0, active = S.pet === P.id, locked = S.unlockedAreas <= P.needArea;
+        body += '<div class="pet-card' + (active ? ' active' : '') + (locked ? ' locked' : '') + '"><img src="' + Features.petIcon(P.id, 96) + '"><div class="name">' + P.name + (own ? ' <span class="lvl">Lv ' + l + '/' + PET_MAX + '</span>' : '') + '</div><div class="sub">' + P.desc + '</div>' +
+          '<div class="eff">' + P.eff(l) + (own && l < PET_MAX ? ' <span class="next">→ ' + P.eff(l + 1) + '</span>' : '') + '</div>' +
+          (locked ? '<div class="sub">' + ICONS.lock + ' ab ' + AREAS[P.needArea].name + '</div>' :
+            !own ? '<button class="btn green ' + (S.coins >= P.cost ? '' : 'disabled') + '" data-act="f_petBuy" data-id="' + P.id + '">Kaufen · ' + fmt(P.cost) + '</button>' :
+            '<div class="btnrow">' + (active ? '<span class="pet-on">✔ Aktiv</span>' : '<button class="btn blue small" data-act="f_petSet" data-id="' + P.id + '">Aktivieren</button>') +
+            (l < PET_MAX ? '<button class="btn green small ' + (S.coins >= petLevelCost(P, l) ? '' : 'disabled') + '" data-act="f_petLvl" data-id="' + P.id + '">Stufe ↑ · ' + fmt(petLevelCost(P, l)) + '</button>' : '<span class="maxed">MAX</span>') + '</div>') + '</div>';
+      });
+      return { title: 'Begleiter', body: body + '</div>' };
+    },
+    login() {
+      const ready = loginReady(S), cur = S.login.n % LOGIN_DAYS;
+      let body = '<div class="inv-head"><div>Jeden Tag eine Belohnung abholen. Tag 7, 14, 21 und 28 sind besonders groß. Verpasste Tage setzen den Kalender nicht zurück.</div><div class="sub">Serie: <b>' + (S.login.streak || 0) + '</b> Tage in Folge · insgesamt ' + S.stats.loginClaims + '</div></div><div class="login-grid">';
+      for (let d = 1; d <= LOGIN_DAYS; d++) {
+        const r = loginReward(S, d), done = d <= cur, next = d === cur + 1;
+        body += '<div class="lg-day' + (done ? ' done' : '') + (next ? (ready ? ' next ready' : ' next') : '') + (d % 7 === 0 ? ' big' : '') + '"><b>Tag ' + d + '</b><div class="lg-rw">' + Features.rewardHtml(r) + '</div>' + (done ? '<span class="lg-ok">✔</span>' : '') + '</div>';
+      }
+      body += '</div><div class="pr-go">' + (ready ? '<button class="btn gold big" data-act="f_login">Tag ' + (cur + 1) + ' abholen</button>' : '<button class="btn grey big disabled">Morgen wieder – bis dann!</button>') + '</div>';
+      return { title: 'Login-Bonus', body };
+    },
+    trophy() {
+      const n = trophySlots(S);
+      let body = '<canvas id="aq-canvas" width="960" height="250"></canvas>';
+      body += '<div class="inv-head"><div>Stelle deine besten Fische aus. Jeder ausgestellte Fisch gibt dauerhaft <b>Glück</b> (je seltener, desto mehr; Golden ×1,5, Regenbogen ×2,5). Ausstellen nimmt 1 Fisch aus dem Inventar, Entfernen gibt ihn zurück.</div><div class="aq-total">' + ICONS.clover + ' +' + (trophyLuck(S) * 100).toFixed(1).replace('.', ',') + '% Glück</div></div>';
+      body += '<div class="aq-slots">';
+      for (let k = 0; k < 9; k++) {
+        const key = S.trophies[k], locked = k >= n;
+        if (locked) { body += '<div class="aq-slot locked">' + ICONS.lock + '<span class="sub">' + (k < 8 ? 'Mehr Gebiete' : 'Prestige') + '</span></div>'; continue; }
+        if (key) { const pk = parseKey(key); body += '<div class="aq-slot full ' + (pk.v ? 'v' + pk.v : '') + '" style="--rc:' + RARITIES[pk.f.r].color + '"><img src="' + fishIcon(pk.f, 64, false, pk.v) + '"><span class="name">' + (pk.v ? VARIANTS[pk.v].name + ' ' : '') + pk.f.name + '</span><span class="sub">+' + (trophyBonus(pk.f, pk.v) * 100).toFixed(1).replace('.', ',') + '% Glück</span><button class="btn tiny grey" data-act="f_aqRemove" data-k="' + k + '">Entfernen</button></div>'; }
+        else body += '<div class="aq-slot empty ' + (Features.aqPick === k ? 'picking' : '') + '" data-act="f_aqPick" data-k="' + k + '">+<span class="sub">Fisch ausstellen</span></div>';
+      }
+      body += '</div>';
+      if (Features.aqPick !== undefined && Features.aqPick !== null && !S.trophies[Features.aqPick]) {
+        const keys = Object.keys(S.inventory).filter(k => S.inventory[k] > 0 && parseKey(k).f).sort((a, b) => { const A = parseKey(a), B = parseKey(b); return trophyBonus(B.f, B.v) - trophyBonus(A.f, A.v); }).slice(0, 80);
+        body += '<div class="section-title">Welchen Fisch ausstellen? (Platz ' + (Features.aqPick + 1) + ')</div><div class="td-pick">' + (keys.length ? keys.map(k => { const pk = parseKey(k); return '<button class="td-item" data-act="f_aqPlace" data-key="' + k + '"><img src="' + fishIcon(pk.f, 40, false, pk.v) + '"><span class="ti-n">' + fmt(S.inventory[k]) + '</span><span class="ti-name" style="color:' + (pk.v === 1 ? '#ffd23a' : pk.v === 2 ? '#ff9ae8' : RARITIES[pk.f.r].color) + '">' + (pk.v ? VARIANTS[pk.v].name + ' ' : '') + pk.f.name + '</span><span class="ti-b">+' + (trophyBonus(pk.f, pk.v) * 100).toFixed(1).replace('.', ',') + '%</span></button>'; }).join('') : '<div class="empty">Keine Fische im Inventar</div>') + '</div>';
+      }
+      return { title: 'Aquarium', body };
+    },
+    skills() {
+      const P = levelProgress(S), pts = skillPoints(S), free = pts - skillSpent(S);
+      let body = '<div class="sk-head"><div class="sk-lvl"><b>' + P.l + '</b><span>Level</span></div><div class="grow"><div class="name">Angler-Level ' + P.l + (P.l >= SKILL_MAX_LEVEL ? ' (Max)' : '') + '</div><div class="bar"><div style="width:' + (P.l >= SKILL_MAX_LEVEL ? 100 : P.x / P.need * 100) + '%"></div><span>' + fmt(P.x) + ' / ' + fmt(P.need) + ' EP</span></div>' +
+        '<div class="sub">EP gibt es vor allem fürs selbst Angeln (seltene & perfekte Fänge zählen mehr), ein bisschen auch durch Fischer. Jedes Level = 1 Punkt, Prestige = +5 Punkte.</div></div>' +
+        '<div class="sk-pts"><b>' + free + '</b><span>freie Punkte</span><button class="btn tiny grey" data-act="f_skReset">Zurücksetzen</button></div></div><div class="sk-tree">';
+      SKILL_BRANCHES.forEach(B => {
+        body += '<div class="sk-branch" style="--bc:' + B.color + '"><div class="sk-bname">' + B.name + '</div>';
+        B.skills.forEach(K => {
+          const l = S.skills[K.id] || 0, un = skillUnlocked(S, K), can = un && l < K.max && free > 0;
+          body += (K.idx ? '<div class="sk-link' + (un ? ' on' : '') + '"></div>' : '') + '<div class="sk-node' + (un ? '' : ' locked') + (l >= K.max ? ' max' : '') + '"><div class="name">' + K.name + '</div><div class="upg-pips">' + Array.from({ length: K.max }, (_, k) => '<i class="' + (k < l ? 'on' : '') + '"></i>').join('') + '</div>' +
+            '<div class="sub">' + (l ? K.text(l) : K.text(1).replace(/^([+−])/, '$1') + ' pro Stufe') + '</div>' + (un ? (l < K.max ? '<button class="btn tiny ' + (can ? 'green' : 'grey disabled') + '" data-act="f_skBuy" data-id="' + K.id + '">+1</button>' : '<span class="maxed">MAX</span>') : '<span class="sub">' + ICONS.lock + ' Vorgänger Stufe 2</span>') + '</div>';
+        });
+        body += '</div>';
+      });
+      return { title: 'Fähigkeiten', body: body + '</div>' };
+    },
+    market() {
+      const M = ensureMarket(S);
+      const mid = new Date(); mid.setHours(24, 0, 0, 0);
+      let body = '<div class="inv-head"><div>Heute besonders gefragt – diese Fische bringen beim Verkauf deutlich mehr (auch Golden/Regenbogen). Neue Nachfrage in <b>' + fmtDur((mid - Date.now()) / 1000) + '</b>.</div></div><div class="list">';
+      M.demand.forEach(q => {
+        const f = FISH[q.id], keys = Object.keys(S.inventory).filter(k => k.split('@')[0] === q.id && !S.locked[k]), have = keys.reduce((t, k) => t + S.inventory[k], 0), val = keys.reduce((t, k) => t + keyValue(S, k) * S.inventory[k], 0);
+        body += '<div class="row mk-row"><img class="fi-big" src="' + fishIcon(f, 64, !S.caught[f.id]) + '"><div class="grow"><div class="name">' + (S.caught[f.id] ? f.name : '???') + ' <span class="mk-mult">×' + String(q.m).replace('.', ',') + '</span></div><div class="sub">' + RARITIES[f.r].name + ' · ' + AREAS[f.area].name + ' · Stück ' + fmt(fishValue(S, f, 0) * q.m) + ' Coins</div></div>' +
+          '<div class="mk-have">' + fmt(have) + ' im Inventar</div><button class="btn gold ' + (have ? '' : 'disabled') + '" data-act="f_mkSell" data-id="' + q.id + '">Alle verkaufen' + (have ? ' · ' + fmt(val) : '') + '</button></div>';
+      });
+      return { title: 'Fischmarkt', body: body + '</div><div class="hint">Gesperrte Fische (Schloss im Inventar) werden nicht verkauft.</div>' };
+    },
+    orders() {
+      ensureOrders(S);
+      let body = '<div class="inv-head"><div>Kunden möchten bestimmte Fische und zahlen gut dafür – mehr als der Marktpreis, plus ein Item. Nach jeder Lieferung kommt nach ' + (ORDER_COOLDOWN / 60000) + ' Min. ein neuer Auftrag.</div><div class="sub">' + S.stats.ordersDone + ' Aufträge erfüllt</div></div><div class="ord-grid">';
+      S.orders.forEach((o, k) => {
+        if (!o || o.wait) { body += '<div class="ord-card wait">' + ICONS.clock + '<div class="name">Neuer Kunde in ' + fmtClock(Math.max(0, (o ? o.wait : 0) - Date.now()) / 1000) + '</div></div>'; return; }
+        const f = FISH[o.fish], have = S.inventory[o.fish] || 0, ok = have >= o.n;
+        body += '<div class="ord-card' + (ok ? ' ok' : '') + '"><div class="ord-npc">' + ICONS.person + esc(o.npc) + '</div><div class="ord-want"><img src="' + fishIcon(f, 56, !S.caught[f.id]) + '"><div><b>' + o.n + '× ' + (S.caught[f.id] ? f.name : '???') + '</b><div class="sub">' + RARITIES[f.r].name + ' · ' + AREAS[f.area].name + ' (normal)</div><div class="' + (ok ? 'ok' : 'warn') + '">Du hast ' + fmt(have) + '/' + o.n + '</div></div></div>' +
+          '<div class="ord-rw">Belohnung: ' + Features.rewardHtml({ coins: o.coins, items: o.items }) + '</div><button class="btn ' + (ok ? 'green' : 'grey disabled') + '" data-act="f_ordGive" data-k="' + k + '">Liefern</button></div>';
+      });
+      return { title: 'Aufträge', body: body + '</div>' };
+    },
+    kitchen() {
+      const now = Date.now(), active = S.dish && S.dish.until > now ? DISHES.find(d => d.id === S.dish.id) : null;
+      const haveR = r => Object.keys(S.inventory).reduce((t, k) => { const pk = parseKey(k); return t + (pk.f && pk.f.r === r && !S.locked[k] ? S.inventory[k] : 0); }, 0);
+      let body = '<div class="inv-head"><div>Koche Gerichte aus Fischen – sie wirken wie Tränke, aber zusätzlich. Es wirkt immer ein Gericht; dasselbe nochmal kochen verlängert es. Verbraucht werden automatisch die günstigsten passenden Fische (keine gesperrten).</div></div>';
+      body += '<div class="kit-active' + (active ? ' on' : '') + '">' + ICONS.pot + (active ? '<b>' + active.name + '</b> wirkt noch ' + fmtDur((S.dish.until - now) / 1000) + ' · ' + active.text : 'Gerade wirkt kein Gericht') + '</div><div class="kit-grid">';
+      DISHES.forEach(D => {
+        const can = !!dishPick(S, D.need);
+        body += '<div class="kit-card' + (can ? ' ok' : '') + '"><div class="name">' + D.name + '</div><div class="kit-eff">' + D.text + '</div><div class="sub">' + fmtDur(D.time * (1 + xb(S, 'dish'))) + ' Wirkung</div><div class="kit-need">' +
+          D.need.map(([r, n]) => { const h = haveR(r); return '<span class="' + (h >= n ? 'ok' : 'bad') + '"><i class="rar-dot" style="background:' + RARITIES[r].color + '"></i>' + n + '× ' + RARITIES[r].name + ' <small>(' + fmt(h) + ')</small></span>'; }).join('') +
+          '</div><button class="btn ' + (can ? 'green' : 'grey disabled') + '" data-act="f_cook" data-id="' + D.id + '">Kochen</button></div>';
+      });
+      return { title: 'Küche', body: body + '</div>' };
+    },
+  },
+  action(act, d) {
+    switch (act) {
+      case 'weatherInfo': this.chipOpen = !this.chipOpen; this._chip = ''; Sfx.play('click'); return;
+      case 'exStart': {
+        const el = document.getElementById('ex-sel-' + d.e); if (!el || !el.value) return;
+        const [a, i] = el.value.split(':').map(Number);
+        if (startExped(S, a, i, d.e)) { Sfx.play('buy'); UI.toast(ICONS.compass, 'Expedition gestartet', AREAS[a].fishers[i].name + ' bricht auf', '#ffb03a'); } else Sfx.play('error');
+        break; }
+      case 'exClaim': { const r = claimExped(S, +d.k); if (r) { Sfx.play('legendary'); UI.toast(ICONS.compass, r.E.name + ': Beute!', '+' + fmt(r.coins) + ' Coins, ' + Object.values(r.items).reduce((t, x) => t + x, 0) + ' Items, ' + Object.values(r.fish).reduce((t, x) => t + x, 0) + ' Fische' + (r.cr ? ', ' + r.cr + ' Kristalle' : ''), '#ffb03a'); } break; }
+      case 'petBuy': if (buyPet(S, d.id)) { Sfx.play('unlock'); UI.toast(ICONS.paw, 'Neuer Begleiter!', PETS.find(p => p.id === d.id).name, '#ffb03a'); } else Sfx.play('error'); break;
+      case 'petLvl': if (levelPet(S, d.id)) Sfx.play('buy'); else Sfx.play('error'); break;
+      case 'petSet': S.pet = d.id; xbInvalidate(); Sfx.play('click'); break;
+      case 'login': { const r = claimLogin(S); if (r) { Sfx.play('legendary'); UI.toast(ICONS.calendar, 'Login-Bonus Tag ' + r.day, '+' + fmt(r.coins) + ' Coins' + (Object.keys(r.items).length ? ' + Items' : '') + (r.crystals ? ' + ' + r.crystals + ' Kristalle' : ''), '#ffd23a'); } break; }
+      case 'aqPick': this.aqPick = +d.k; Sfx.play('click'); break;
+      case 'aqPlace': if (this.aqPick !== undefined && placeTrophy(S, this.aqPick, d.key)) { Sfx.play('buy'); this.aqPick = null; } break;
+      case 'aqRemove': removeTrophy(S, +d.k); Sfx.play('click'); break;
+      case 'skBuy': if (buySkill(S, d.id)) Sfx.play('buy'); else Sfx.play('error'); break;
+      case 'skReset': S.skills = {}; xbInvalidate(); Sfx.play('click'); break;
+      case 'mkSell': { let v = 0; Object.keys(S.inventory).filter(k => k.split('@')[0] === d.id && !S.locked[k]).forEach(k => v += sellFish(S, k, S.inventory[k])); if (v) { Sfx.play('coin'); UI.toast(ICONS.coin, 'Verkauft!', '+' + fmt(v) + ' Coins (Marktpreis)', '#ffd23a'); } break; }
+      case 'ordGive': { const o = deliverOrder(S, +d.k); if (o) { Sfx.play('legendary'); UI.toast(ICONS.scroll, 'Auftrag erfüllt!', esc(o.npc) + ': +' + fmt(o.coins) + ' Coins + Item', '#6aff7a'); } else Sfx.play('error'); break; }
+      case 'cook': if (cook(S, d.id)) { Sfx.play('buy'); UI.toast(ICONS.pot, 'Lecker!', DISHES.find(x => x.id === d.id).name + ' wirkt jetzt', '#ffb03a'); } else Sfx.play('error'); break;
+    }
+    if (UI.modal) UI.renderModal(true);
+  },
+  // Aquarium-Animation
+  aqTick(t) {
+    const c = document.getElementById('aq-canvas'); if (!c) { this.aqFish = []; return; }
+    const ctx = c.getContext('2d'), W = c.width, H = c.height;
+    const keys = (S.trophies || []).filter(Boolean);
+    if (this.aqFish.length !== keys.length || this.aqFish.some((f, k) => f.key !== keys[k])) this.aqFish = keys.map((key, k) => { const pk = parseKey(key); const img = new Image(); img.src = fishIcon(pk.f, 96, false, pk.v); return { key, img, x: 80 + Math.random() * (W - 160), y: 50 + Math.random() * (H - 110), vx: (Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * 25), ph: Math.random() * 6, r: pk.f.r }; });
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a6aa8'); g.addColorStop(1, '#0a2a4a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 0.15; ctx.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(100 + i * 200 + Math.sin(t + i) * 20, 0); ctx.lineTo(160 + i * 200, 0); ctx.lineTo(60 + i * 200, H); ctx.lineTo(20 + i * 200, H); ctx.fill(); } ctx.globalAlpha = 1;
+    ctx.fillStyle = '#c8a86a'; ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(W / 2, H - 50, W, H - 20); ctx.lineTo(W, H); ctx.fill();
+    for (let i = 0; i < 7; i++) { const x = 60 + i * 140, h = 40 + (i % 3) * 25; ctx.strokeStyle = '#3a8a4a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, H - 20); ctx.quadraticCurveTo(x + Math.sin(t * 1.5 + i) * 15, H - 20 - h / 2, x + Math.sin(t + i) * 10, H - 20 - h); ctx.stroke(); }
+    for (let i = 0; i < 12; i++) { const bx = (i * 83) % W, by = H - ((t * 40 + i * 47) % H); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bx, by, 3 + (i % 3), 0, Math.PI * 2); ctx.stroke(); }
+    const dt = 1 / 30;
+    this.aqFish.forEach(F => {
+      F.x += F.vx * dt; if (F.x < 50 || F.x > W - 50) F.vx *= -1;
+      const y = F.y + Math.sin(t * 1.3 + F.ph) * 8, s = 78;
+      ctx.save(); ctx.translate(F.x, y); if (F.vx < 0) ctx.scale(-1, 1);
+      if (F.r >= 8) { ctx.shadowColor = RARITIES[F.r].color; ctx.shadowBlur = 16; }
+      if (F.img.complete) ctx.drawImage(F.img, -s / 2, -s / 2, s, s);
+      ctx.restore();
+    });
+    if (!keys.length) { ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = '700 22px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('Noch leer – stelle unten Fische aus!', W / 2, H / 2); }
+  },
+};
+for (const k in Features.panels) UI.panels[k] = function (tab) { return Features.panels[k].call(UI, tab); };
+setInterval(() => { if (UI.modal && UI.modal.type === 'trophy') Features.aqTick(performance.now() / 1000); }, 33);

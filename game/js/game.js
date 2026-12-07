@@ -144,7 +144,7 @@ function onCatch(f0, n, res, pos, bob, manual, perfect, extra) {
   const vr = extra.vr || 0, f = variantFish(f0, vr);
   const vname = vr ? VARIANTS[vr].name + ' ' : '';
   const R = f.r, rc = RARITIES[R];
-  if (!VISIT) Boss.onCatch(f0, n, vr, manual, perfect);
+  if (!VISIT) { Boss.onCatch(f0, n, vr, manual, perfect); gainXP(S, f0, manual, perfect); }
   if (!VISIT && (R >= FEED_MIN_RARITY || (vr === 2 && R >= 3))) Online.postFeed(f0, vr);
   UI.recentAdd('f:' + invKey(f0.id, vr), vname + f0.name, fishIcon(f0, 40, false, vr), vr === 1 ? '#ffd23a' : vr === 2 ? '#ff9ae8' : R === 6 ? '#c9a8ff' : RARITIES[R].color, n, R * 10 + vr * 40);
   const visible = !VISIT && f.area === S.currentArea;
@@ -185,7 +185,7 @@ function onCatch(f0, n, res, pos, bob, manual, perfect, extra) {
 function stepFishers(dt) {
   for (let a = 0; a < S.unlockedAreas; a++) {
     for (let i = 0; i < 6; i++) {
-      const fsr = S.fishers[a][i]; if (!fsr.hired) continue;
+      const fsr = S.fishers[a][i]; if (!fsr.hired || fisherAway(S, a, i)) continue;
       const iv = fisherInterval(S, a, i);
       fisherAcc[a][i] += dt;
       let guard = 0;
@@ -242,9 +242,9 @@ let DUEL = null;   // { id, role, opp, oppName, start, end, score, catches, perf
 function duelLive() { const t = Date.now(); return DUEL && !DUEL.done && t >= DUEL.start && t < DUEL.end; }
 function manualCatch(perfect) {
   const a = S.currentArea, dl = duelLive();
-  const luck = dl ? MANUAL_LUCK * (perfect ? PERFECT_LUCK : 1) : areaLuck(S, a) * MANUAL_LUCK * (1 + upl('manual') * 0.1) * (perfect ? PERFECT_LUCK : 1);
+  const luck = dl ? MANUAL_LUCK * (perfect ? PERFECT_LUCK : 1) : areaLuck(S, a) * MANUAL_LUCK * (1 + upl('manual') * 0.1) * (1 + xb(S, 'mluck')) * (perfect ? PERFECT_LUCK : 1);
   const f = rollFish(a, luck);
-  const n = (Math.random() < doubleChance(S) ? 2 : 1) + (Math.random() < tripleChance(S) ? 2 : 0);
+  const n = (Math.random() < doubleChance(S) + (dl ? 0 : xb(S, 'mdouble')) ? 2 : 1) + (Math.random() < tripleChance(S) ? 2 : 0);
   if (n > 1) questEvent(S, 'double', 1);
   player.streak = perfect ? (player.streak || 0) + 1 : 0;
   if (perfect) questSet(S, 'streak', player.streak);
@@ -265,7 +265,7 @@ function manualCatch(perfect) {
 }
 function updatePlayer(dt) {
   const p = player; p.t += dt;
-  if (p.state === 'cast' && p.t > CAST_TIME) { p.state = 'wait'; p.t = 0; p.wait = (1.6 + Math.random() * 2.2) / (duelLive() ? 1 : Math.sqrt(speedMult(S))) * Boss.waitMult(); Sfx.play('splash'); splash(bobberPos(PLAYER_POS).x, bobberPos(PLAYER_POS).y); }
+  if (p.state === 'cast' && p.t > CAST_TIME) { p.state = 'wait'; p.t = 0; p.wait = (1.6 + Math.random() * 2.2) / (duelLive() ? 1 : Math.sqrt(speedMult(S)) / (1 - Math.min(0.5, xb(S, 'mwait')))) * Boss.waitMult(); Sfx.play('splash'); splash(bobberPos(PLAYER_POS).x, bobberPos(PLAYER_POS).y); }
   else if (p.state === 'wait' && p.t > p.wait) { p.state = 'bite'; p.t = 0; Sfx.play('bite'); }
   else if (p.state === 'bite' && p.t > 1.8) { manualCatch(false); }
   else if (p.state === 'reel' && p.t > 0.5) { p.state = 'idle'; p.t = 0; if (p.recast) { p.recast = false; p.state = 'cast'; Sfx.play('cast'); } }
@@ -406,6 +406,7 @@ function render() {
   // Fischer
   for (let i = 0; i < 6; i++) { const fsr = FL[i] || { hired: false };
     const p = fisherPos(i);
+    if (fsr.hired && !V && fisherAway(S, a, i)) { const X = S.exped.find(e => e.a === a && e.i === i); ents.push({ y: p.y, draw: () => drawSign(ctx, p.x, p.y, 'Expedition', X.end > Date.now() ? fmtDur((X.end - Date.now()) / 1000) : 'Zurück!', X.end <= Date.now(), t) }); continue; }
     if (fsr.hired) {
       const bob = bobberPos(p);
       const iv = V ? 4 : fisherInterval(S, a, i);
@@ -457,7 +458,9 @@ function render() {
     if (!V && ps === 'idle' && S.stats.manualCatches < 30) { ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 4); textOutlined(ctx, 'Klick auf den Teich zum Angeln!', PLAYER_POS.x, PLAYER_POS.y - 150 + Math.sin(t * 3) * 4, 18, '#ffffff', 700); ctx.globalAlpha = 1; }
     if (ps === 'bite') { const sc = 1 + Math.sin(t * 14) * 0.08; ctx.save(); ctx.translate(PLAYER_POS.x, PLAYER_POS.y - 150); ctx.scale(sc, sc); textOutlined(ctx, 'JETZT KLICKEN!', 0, 0, 24, '#ffdf3a', 700); ctx.restore(); }
   } });
+  if (!V && S.pet) ents.push({ y: PLAYER_POS.y + 4, draw: () => Features.drawPet(ctx, PLAYER_POS.x + 80, PLAYER_POS.y + 6, t) });
   ents.sort((x, y) => x.y - y.y).forEach(e => e.draw());
+  Features.drawSky(ctx, t);
 
   // fliegende Fische
   fx.flights.forEach(fl => {
@@ -542,4 +545,5 @@ function frame(now) {
   Online.init();
   Social.init();
   Boss.init();
+  Features.init();
 })();

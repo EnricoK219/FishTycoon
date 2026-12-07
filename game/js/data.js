@@ -663,6 +663,18 @@ const ACHIEVEMENTS = [
   A_('je1', 'Ewigkeit', 'Fange einen Ewig-Fisch', 1, s => s.stats.rarity[12] || 0, 1e17, { dice_void: 5, pot_mega: 5 }),
   A_('jj1', 'Das Jenseits', 'Fange einen Jenseits-Fisch', 1, s => s.stats.rarity[13] || 0, 1e19, { dice_void: 10, pot_mega: 10 }),
   A_('prest1', 'Wiedergeburt', 'Erreiche Prestige 1', 1, s => s.prestige || 0, 1e4, { pot_mega: 2 }),
+  A_('login7', 'Treue Seele', 'Hole 7 Login-Belohnungen ab', 7, s => s.stats.loginClaims, 1e5),
+  A_('login28', 'Stammgast', 'Hole 28 Login-Belohnungen ab', 28, s => s.stats.loginClaims, 1e9, { dice_crystal: 2 }),
+  A_('exped1', 'Auf Reisen', 'Schließe eine Expedition ab', 1, s => s.stats.expeditions, 20000),
+  A_('exped25', 'Weltenbummler', 'Schließe 25 Expeditionen ab', 25, s => s.stats.expeditions, 1e9, { pot_mega: 2 }),
+  A_('pet1', 'Bester Freund', 'Hole dir einen Begleiter', 1, s => Object.keys(s.pets || {}).length, 10000),
+  A_('pet5', 'Tierfreund', 'Besitze alle 5 Begleiter', 5, s => Object.keys(s.pets || {}).length, 1e12, { dice_void: 2 }),
+  A_('aqua', 'Aquarianer', 'Stelle 6 Fische im Aquarium aus', 6, s => (s.trophies || []).filter(Boolean).length, 1e8),
+  A_('lvl20', 'Erfahrener Angler', 'Erreiche Angler-Level 20', 20, s => anglerLevel(s), 1e8),
+  A_('lvl50', 'Altmeister', 'Erreiche Angler-Level 50', 50, s => anglerLevel(s), 1e15, { dice_void: 3 }),
+  A_('order10', 'Lieferdienst', 'Erfülle 10 Aufträge', 10, s => s.stats.ordersDone, 1e6),
+  A_('order100', 'Großhändler der Meere', 'Erfülle 100 Aufträge', 100, s => s.stats.ordersDone, 1e12, { pot_mega: 3 }),
+  A_('cook10', 'Hobbykoch', 'Koche 10 Gerichte', 10, s => s.stats.dishes, 5e6),
   A_('a5', 'Feuerprobe', 'Schalte den Vulkansee frei', 5, s => s.unlockedAreas, 5e9, { dice_void: 1 }),
   A_('d10', 'Sammler', 'Entdecke 20 Fischarten', 20, s => Object.keys(s.caught).length, 5000),
   A_('d25', 'Biologe', 'Entdecke 50 Fischarten', 50, s => Object.keys(s.caught).length, 5000000),
@@ -895,3 +907,83 @@ const APPEARANCE = {
 };
 const DEFAULT_APPEARANCE = { skin: '#ffd9b8', hair: '#5a3418', hat: 'cap', hatC: '#e8402a', top: 'tshirt', topC: '#3a7ad8', print: 'none', printC: '#f4f4f4',
   pants: 'jeans', pantsC: '#3a5a8a', shoes: 'sneaker', shoesC: '#f4f4f4' };
+
+// ============================================================
+//  v3.3: Wetter & Tageszeit, Expeditionen, Begleiter, Login-Bonus,
+//        Aquarium, Fähigkeiten, Fischmarkt & Aufträge, Küche
+// ============================================================
+// --- Wetter (wechselt alle 10 Min., für alle Spieler gleich) ---
+const WEATHER_SLOT = 10 * 60 * 1000;
+const WEATHER = [
+  { id: 'sun',   name: 'Sonnig',   icon: 'sun',   w: 3,   eff: { value: 0.15 },   text: '+15% Fischwert' },
+  { id: 'cloud', name: 'Bewölkt',  icon: 'cloud', w: 3,   eff: { items: 0.25 },   text: '+25% Item-Fund' },
+  { id: 'rain',  name: 'Regen',    icon: 'rain',  w: 3,   eff: { speed: 0.2 },    text: '+20% Tempo – die Fische beißen öfter' },
+  { id: 'storm', name: 'Gewitter', icon: 'storm', w: 1.2, eff: { luck: 0.4 },     text: '+40% Glück – seltene Fische!' },
+  { id: 'fog',   name: 'Nebel',    icon: 'fog',   w: 1.5, eff: { variant: 1.0 },  text: 'Golden & Regenbogen doppelt so häufig' },
+];
+const WEATHER_AREA_NAME = { mountain: { rain: 'Schneefall', storm: 'Schneesturm' }, volcano: { rain: 'Ascheregen', storm: 'Feuersturm' }, moon: { rain: 'Sternenregen', storm: 'Meteoritenschauer' } };
+// --- Tageszeit (ein Tag = 24 Minuten) ---
+const DAY_LEN = 24 * 60 * 1000;
+const DAYTIME = [
+  { id: 'morning', name: 'Morgen', from: 0,    to: 0.2,  eff: { speed: 0.1 },              text: '+10% Tempo (Morgenbiss)' },
+  { id: 'day',     name: 'Tag',    from: 0.2,  to: 0.55, eff: {},                          text: 'Keine Besonderheit' },
+  { id: 'evening', name: 'Abend',  from: 0.55, to: 0.7,  eff: { value: 0.1 },              text: '+10% Fischwert (Abendmarkt)' },
+  { id: 'night',   name: 'Nacht',  from: 0.7,  to: 1,    eff: { luck: 0.25, variant: 0.5 }, text: '+25% Glück, +50% Golden & Regenbogen' },
+];
+// --- Expeditionen ---
+const EXPEDITIONS = [
+  { id: 'river', name: 'Flussmündung',     time: 3600,      coins: 1.3, rolls: 4,  fishRolls: 3,  crystals: 0,  needArea: 0, desc: 'Ein kurzer Ausflug flussabwärts.' },
+  { id: 'reef',  name: 'Versunkenes Riff', time: 4 * 3600,  coins: 1.5, rolls: 14, fishRolls: 8,  crystals: 3,  needArea: 1, desc: 'Tauchen nach Schätzen zwischen alten Wracks.' },
+  { id: 'isle',  name: 'Verlorene Insel',  time: 12 * 3600, coins: 1.8, rolls: 40, fishRolls: 20, crystals: 12, needArea: 2, desc: 'Eine lange Reise ins Unbekannte – große Beute.' },
+];
+const EXPED_SLOTS = 2;
+// --- Begleiter (ein Begleiter ist aktiv) ---
+const PETS = [
+  { id: 'otter',   name: 'Otter',       cost: 5000,  needArea: 0, color: '#8a5a3a', desc: 'Fängt regelmäßig selbst einen Fisch für dich', eff: l => 'Fang alle ' + petOtterTime(l) + ' Sek.' },
+  { id: 'cat',     name: 'Katze',       cost: 2e5,   needArea: 1, color: '#ff9a4a', desc: 'Kennt sich mit gutem Fisch aus: mehr Fischwert', eff: l => '+' + (5 + l * 3) + '% Fischwert', stat: 'value', base: 0.05, per: 0.03 },
+  { id: 'pelican', name: 'Pelikan',     cost: 2e7,   needArea: 2, color: '#f0f0f0', desc: 'Treibt die Fische zusammen: mehr Tempo', eff: l => '+' + (4 + l * 2) + '% Tempo', stat: 'speed', base: 0.04, per: 0.02 },
+  { id: 'gull',    name: 'Möwe',        cost: 2e9,   needArea: 3, color: '#d8e0ea', desc: 'Findet glänzende Dinge: mehr Items', eff: l => '+' + (8 + l * 4) + '% Item-Fund', stat: 'items', base: 0.08, per: 0.04 },
+  { id: 'turtle',  name: 'Schildkröte', cost: 5e11,  needArea: 4, color: '#5aa85a', desc: 'Uralt und weise: mehr Glück', eff: l => '+' + (5 + l * 3) + '% Glück', stat: 'luck', base: 0.05, per: 0.03 },
+];
+const PET_MAX = 10;
+function petOtterTime(l) { return Math.max(6, 30 - l * 2.4) | 0; }
+function petLevelCost(p, l) { return Math.round(p.cost * 0.6 * Math.pow(3.2, l + 1)); }
+// --- Login-Bonus (28-Tage-Kalender) ---
+const LOGIN_DAYS = 28;
+// --- Aquarium ---
+const TROPHY_VAR = [1, 1.5, 2.5];
+function trophySlots(s) { return Math.min(9, 3 + s.unlockedAreas + Math.min(1, s.prestige || 0)); }
+function trophyBonus(f, v) { return (f.r + 1) * 0.003 * TROPHY_VAR[v]; }
+// --- Fähigkeiten (Angler-Level → Punkte) ---
+const SKILL_MAX_LEVEL = 60;
+function xpNeed(l) { return Math.round(120 * Math.pow(1.22, l)); }
+const SKILL_BRANCHES = [
+  { id: 'angler', name: 'Angler',     color: '#6ac8ff', skills: [
+    { id: 'quickhand', name: 'Schnelle Hand',   max: 5, stat: 'mwait',   per: 0.06,  text: l => '−' + l * 6 + '% Wartezeit beim selbst Angeln' },
+    { id: 'eye',       name: 'Scharfes Auge',   max: 5, stat: 'perfect', per: 0.03,  text: l => '+' + (l * 0.03).toFixed(2).replace('.', ',') + ' s Perfekt-Fenster' },
+    { id: 'hook',      name: 'Meisterhaken',    max: 5, stat: 'mluck',   per: 0.1,   text: l => '+' + l * 10 + '% Glück beim selbst Angeln' },
+    { id: 'twin',      name: 'Doppelwurf',      max: 5, stat: 'mdouble', per: 0.04,  text: l => '+' + l * 4 + '% Doppelfang beim selbst Angeln' } ] },
+  { id: 'fisher', name: 'Fischermeister', color: '#ffb03a', skills: [
+    { id: 'trainer',   name: 'Ausbilder',       max: 5, stat: 'speed',   per: 0.03,  text: l => '+' + l * 3 + '% Tempo für alle' },
+    { id: 'payday',    name: 'Zahltag',         max: 5, stat: 'value',   per: 0.04,  text: l => '+' + l * 4 + '% Fischwert' },
+    { id: 'cloner',    name: 'Klonmeister',     max: 5, stat: 'clone',   per: 0.004, text: l => '+' + (l * 0.4).toFixed(1).replace('.', ',') + '% Klonen für alle Fischer' },
+    { id: 'explorer',  name: 'Expeditionsleiter', max: 5, stat: 'exped', per: 0.1,   text: l => '+' + l * 10 + '% Expeditions-Beute' + (l >= 3 ? ', +1 Platz' : '') + (l >= 5 ? ' (+2)' : '') } ] },
+  { id: 'adventure', name: 'Abenteurer', color: '#ff6a8a', skills: [
+    { id: 'treasure',  name: 'Schatzjäger',     max: 5, stat: 'items',   per: 0.06,  text: l => '+' + l * 6 + '% Item-Fund' },
+    { id: 'lucky',     name: 'Glückskind',      max: 5, stat: 'luck',    per: 0.05,  text: l => '+' + l * 5 + '% Glück' },
+    { id: 'hunter',    name: 'Bossjäger',       max: 5, stat: 'boss',    per: 0.08,  text: l => '+' + l * 8 + '% Boss-Schaden' },
+    { id: 'chef',      name: 'Meisterkoch',     max: 5, stat: 'dish',    per: 0.15,  text: l => '+' + l * 15 + '% Gericht-Dauer' } ] },
+];
+const SKILLS = {}; SKILL_BRANCHES.forEach(b => b.skills.forEach((k, i) => { k.branch = b.id; k.idx = i; SKILLS[k.id] = k; }));
+// --- Fischmarkt & Aufträge ---
+const NPCS = ['Fischhändlerin Greta', 'Koch Bruno', 'Kapitän Hinnerk', 'Oma Lotte', 'Restaurant „Zum Hecht“', 'Sammler Albert', 'Matrosin Kaja', 'Professor Flosse', 'Bäcker Hans', 'Gräfin von Kiemen'];
+const ORDER_SLOTS = 3, ORDER_COOLDOWN = 5 * 60 * 1000;
+// --- Küche ---
+const DISHES = [
+  { id: 'broetchen', name: 'Fischbrötchen',   need: [[0, 25]],          time: 600,  eff: { speed: 0.2 },                text: '+20% Tempo' },
+  { id: 'suppe',     name: 'Fischsuppe',      need: [[1, 15], [2, 5]],  time: 600,  eff: { luck: 0.25 },                text: '+25% Glück' },
+  { id: 'grill',     name: 'Grillfisch',      need: [[3, 6]],           time: 900,  eff: { value: 0.35 },               text: '+35% Fischwert' },
+  { id: 'sushi',     name: 'Sushi-Platte',    need: [[4, 3], [2, 15]],  time: 1200, eff: { luck: 0.3, value: 0.3 },     text: '+30% Glück & +30% Wert' },
+  { id: 'festmahl',  name: 'Festmahl',        need: [[5, 1], [3, 8]],   time: 1800, eff: { items: 0.6, variant: 0.5 },  text: '+60% Items, +50% Varianten' },
+  { id: 'goetter',   name: 'Göttermahl',      need: [[6, 1], [4, 4]],   time: 1800, eff: { luck: 0.5, value: 0.5, speed: 0.25 }, text: '+50% Glück & Wert, +25% Tempo' },
+];

@@ -47,6 +47,17 @@ const ICONS = {
   swords: _I('#ff6a8a', '<path d="M8 8l18 18M8 8v6l15 15M8 8h6l15 15" ' + _D + '/><path d="M40 8 22 26M40 8v6L25 29M40 8h-6L19 23" ' + _D + '/><path d="m14 34-6 6M34 34l6 6M11 31l6 6M37 31l-6 6"/>'),
   crystal: _I('#7af0ff', '<path d="M24 4 36 16 30 44H18L12 16z" ' + _D + '/><path d="M12 16h24M24 4l-5 12 5 28 5-28z"/><path d="M40 6l1.5 3 3 1.5-3 1.5L40 15l-1.5-3-3-1.5 3-1.5z" fill="currentColor" stroke-width="1.5"/>'),
   star: _I('#ff9ae8', '<path d="m24 5 5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L24 33.7l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z" ' + _D + '/>'),
+  w_sun: _I('#ffd23a', '<circle cx="24" cy="24" r="9" ' + _D + '/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.5 10.5l4.2 4.2M33.3 33.3l4.2 4.2M10.5 37.5l4.2-4.2M33.3 14.7l4.2-4.2"/>'),
+  w_cloud: _I('#d8e0ea', '<path d="M14 36a8 8 0 0 1 0-16 11 11 0 0 1 21-3 8 8 0 0 1 1 19z" ' + _D + '/>'),
+  w_rain: _I('#7ac8ff', '<path d="M14 28a7 7 0 0 1 0-14 10 10 0 0 1 19-3 7 7 0 0 1 1 17z" ' + _D + '/><path d="M16 34l-2 6M24 34l-2 6M32 34l-2 6"/>'),
+  w_storm: _I('#ffe06a', '<path d="M14 26a7 7 0 0 1 0-14 10 10 0 0 1 19-3 7 7 0 0 1 1 17z" ' + _D + '/><path d="M25 26l-5 9h6l-4 9" stroke-width="3.6"/>'),
+  w_fog: _I('#c8d0d8', '<path d="M8 16h26M12 24h30M6 32h28M14 40h22"/>'),
+  compass: _I('#ffb03a', '<circle cx="24" cy="24" r="17" ' + _D + '/><path d="m30 18-4 10-8 2 4-10z" fill="currentColor"/><path d="M24 7v4M24 37v4M7 24h4M37 24h4" stroke-width="2.6"/>'),
+  paw: _I('#ffb03a', '<ellipse cx="24" cy="31" rx="9" ry="8" ' + _D + '/><circle cx="12" cy="20" r="4" fill="currentColor"/><circle cx="19" cy="12" r="4" fill="currentColor"/><circle cx="29" cy="12" r="4" fill="currentColor"/><circle cx="36" cy="20" r="4" fill="currentColor"/>'),
+  pot: _I('#ff9a4a', '<path d="M8 20h32v10a10 10 0 0 1-10 10H18A10 10 0 0 1 8 30z" ' + _D + '/><path d="M4 20h40M18 14c0-3 3-3 3-6M27 14c0-3 3-3 3-6"/>'),
+  skill: _I('#6ac8ff', '<circle cx="24" cy="10" r="5" ' + _D + '/><circle cx="12" cy="36" r="5" ' + _D + '/><circle cx="36" cy="36" r="5" ' + _D + '/><path d="M22 15 14 31M26 15l8 16M17 36h14"/>'),
+  market: _I('#ffd23a', '<path d="M6 18 10 8h28l4 10" ' + _D + '/><path d="M6 18c0 4 4 6 6 6s6-2 6-6c0 4 4 6 6 6s6-2 6-6c0 4 4 6 6 6s6-2 6-6M10 24v16h28V24"/><path d="M20 40v-9h8v9"/>'),
+  aqua: _I('#5ac8ff', '<rect x="6" y="10" width="36" height="28" rx="3" ' + _D + '/><path d="M14 26c3-4 8-5 12-2 2 1 3 2 4 2-1 1-2 2-4 3-4 2-9 1-12-3z" fill="currentColor"/><path d="M14 26l-4-3v6z" fill="currentColor"/><circle cx="34" cy="18" r="1.5"/><circle cx="31" cy="14" r="1"/>'),
   // Gebiets-Symbole (Farbe kommt vom Gebiet)
   a_forest: _I(null, '<path d="M24 5 12 22h6l-8 11h28l-8-11h6z" ' + _D + '/><path d="M24 33v9"/>'),
   a_mountain: _I(null, '<path d="M3 40 17 14l7 11 5-6 16 21z" ' + _D + '/><path d="m12 23 5-9 5 8-3-1-2 3-2-3z" fill="currentColor"/>'),
@@ -54,6 +65,18 @@ const ICONS = {
   a_moon: _I(null, '<path d="M30 7a17 17 0 1 0 11 27A14 14 0 0 1 30 7z" ' + _D + '/><path d="m12 9 1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" fill="currentColor" stroke-width="1.5"/>'),
   a_volcano: _I(null, '<path d="M4 42 17 18h14l13 24z" ' + _D + '/><path d="M17 18c3 3 4 8 2 13M31 18c-2 3-2 6 0 9"/><path d="M20 12c-1-3 1-5 3-6M27 12c1-2 3-3 5-3M24 10V4" stroke-width="2.6"/>'),
 };
+
+// Fenster-Gruppen: zusammengehörige Fenster teilen sich eine Navigation oben
+const UI_GROUPS = {
+  fisher:     { name: 'Fischer',      icon: 'person', items: [['fishers', 'Fischer', 'person'], ['enchant', 'Verzaubern', 'dice'], ['expedition', 'Expeditionen', 'compass'], ['pets', 'Begleiter', 'paw']] },
+  upgrade:    { name: 'Upgrades',     icon: 'up',     items: [['upgrades', 'Upgrades', 'up'], ['skills', 'Fähigkeiten', 'skill'], ['prestige', 'Prestige', 'star']] },
+  inventory:  { name: 'Inventar',     icon: 'bag',    items: [['inventory', 'Fische', 'fishbig'], ['items', 'Items', 'bag'], ['kitchen', 'Küche', 'pot']] },
+  market:     { name: 'Markt',        icon: 'market', items: [['market', 'Fischmarkt', 'market'], ['orders', 'Aufträge', 'scroll']] },
+  collection: { name: 'Sammlung',     icon: 'book',   items: [['index', 'Index', 'book'], ['trophy', 'Aquarium', 'aqua'], ['ach', 'Erfolge', 'trophy']] },
+  quests:     { name: 'Aufgaben',     icon: 'scroll', items: [['quests', 'Aufgaben', 'scroll'], ['login', 'Login-Bonus', 'calendar']] },
+  social:     { name: 'Gemeinschaft', icon: 'users',  items: [['social', 'Gemeinschaft', 'users'], ['leader', 'Rangliste', 'podium'], ['boss', 'Weltboss', 'crystal']] },
+};
+const UI_GROUP_OF = {}; for (const g in UI_GROUPS) UI_GROUPS[g].items.forEach(it => UI_GROUP_OF[it[0]] = g);
 
 const UI = {
   modal: null,          // { type, tab }
@@ -110,6 +133,7 @@ const UI = {
   // ---------- Aktionen ----------
   action(act, d) {
     if (act === 'b_buy') { Boss.buy(d.id); this.refreshAll(); return; }
+    if (act.startsWith('f_')) { Features.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('s_')) { Social.action(act.slice(2), d); this.refreshAll(); return; }
     const a = +d.a, i = +d.i;
     switch (act) {
@@ -269,19 +293,22 @@ const UI = {
   // ---------- Modal ----------
   open(type, tab, fi) {
     this.resetStep = 0;
+    if (type && type.startsWith('grp:')) { const g = type.slice(4); type = (this.lastInGroup && this.lastInGroup[g]) || UI_GROUPS[g].items[0][0]; }
+    if (UI_GROUP_OF[type]) (this.lastInGroup = this.lastInGroup || {})[UI_GROUP_OF[type]] = type;
     if (type === 'inventory' && tab === -2) type = 'items';
     if (tab === undefined || isNaN(tab)) tab = (type === 'inventory') ? -1 : type === 'quests' ? 0 : type === 'upgrades' ? (this.upgTab || 0) : type === 'social' ? (Social.tab || 0) : type === 'boss' ? 0 : S.currentArea;
     this.hideCtx();
     if (type === 'area') tab = S.unlockedAreas;
     this.modal = { type, tab, fi: fi || 0 };
     const root = this.els.modalRoot;
-    root.innerHTML = '<div class="backdrop"></div><div class="panel panel-' + type + '"><div class="panel-head"><div class="panel-title"></div><button class="btn-close" data-act="close">' + ICONS.close + '</button></div><div class="panel-tabs"></div><div class="panel-body"></div></div>';
+    root.innerHTML = '<div class="backdrop"></div><div class="panel panel-' + type + '"><div class="panel-head"><div class="panel-title"></div><button class="btn-close" data-act="close">' + ICONS.close + '</button></div><div class="panel-grp"></div><div class="panel-tabs"></div><div class="panel-body"></div></div>';
     root.classList.add('open');
     this.lastHtml = { tabs: null, body: null, title: null };
     this.renderModal(true);
   },
   close() { if (this.modal && this.modal.locked) return; if (this.auto) this.stopAutoRoll('Fenster geschlossen'); if (this.rolling && this._skipRoll) this._skipRoll(); this.modal = null; this.els.modalRoot.classList.remove('open'); this.els.modalRoot.innerHTML = ''; },
 
+  panelBadge(p) { return (this._pb && this._pb[p]) || 0; },
   renderModal(force) {
     if (!this.modal || this.modal.type === 'offline' || this.modal.type === 'name' || this.modal.type === 'creator' || this.rolling) return;
     const r =this.panels[this.modal.type].call(this, this.modal.tab);
@@ -289,6 +316,9 @@ const UI = {
     const tEl = root.querySelector('.panel-title'), tabsEl = root.querySelector('.panel-tabs'), bodyEl = root.querySelector('.panel-body');
     if (!bodyEl) return;
     if (force || r.title !== this.lastHtml.title) { tEl.innerHTML = r.title; this.lastHtml.title = r.title; }
+    const gEl = root.querySelector('.panel-grp'), G = UI_GROUPS[UI_GROUP_OF[this.modal.type]];
+    const gh = G ? G.items.map(([p, n, ic]) => { const b = this.panelBadge(p); return '<button class="grp-btn' + (p === this.modal.type ? ' on' : '') + '" data-act="open" data-p="' + p + '">' + ICONS[ic] + '<span>' + n + '</span>' + (b && p !== this.modal.type ? '<i class="grp-b">' + (b > 9 ? '9+' : '!') + '</i>' : '') + '</button>'; }).join('') : '';
+    if (gEl && (force || gh !== this.lastHtml.grp)) { gEl.innerHTML = gh; gEl.style.display = gh ? '' : 'none'; this.lastHtml.grp = gh; }
     const tabs = r.tabs || '';
     if (force || tabs !== this.lastHtml.tabs) { tabsEl.innerHTML = tabs; tabsEl.style.display = tabs ? '' : 'none'; this.lastHtml.tabs = tabs; }
     if (force || r.body !== this.lastHtml.body) {
@@ -714,7 +744,7 @@ const UI = {
         '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
         '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
         '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
-        '<div class="hint small">Angel Tycoon v3.2 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="hint small">Angel Tycoon v3.3 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },
@@ -763,11 +793,12 @@ const UI = {
     const rows = [['Gefangene Fische', fmt(st.totalCaught)], ['Verdiente Coins', fmt(st.coinsEarned)], ['Spielzeit', fmtTime(st.playTime || 0)],
       ['Entdeckte Arten', (st.species || 0) + '/' + Object.keys(FISH).length], ['Gebiete', (st.unlockedAreas || 1) + '/' + AREAS.length], ['Fischer', (st.hired || 0) + '/' + AREAS.length * 6],
       ['Golden-Fische', fmt(st.golden)], ['Regenbogen-Fische', fmt(st.rainbow)], ['Secret / Exotisch', fmt(st.secret) + ' / ' + fmt(st.exotic)],
-      ['Prestige', fmt(own ? (S.prestige || 0) : p.prestige || 0)], ['Perfekte Fänge', fmt(st.perfect)], ['Likes', fmt(own ? S.stats.likes : st.likes || 0)], ['Duell-Siege', fmt(own ? S.stats.duelsWon : st.duelsWon || 0)], ['Erfolge', (st.achievements || 0) + '/' + ACHIEVEMENTS.length], ['Beste Verzauberung', st.bestEnchant >= 0 ? this.enchTag(st.bestEnchant) : '–']];
+      ['Prestige', fmt(own ? (S.prestige || 0) : p.prestige || 0)], ['Angler-Level', fmt(own ? anglerLevel(S) : p.level || 0)], ['Perfekte Fänge', fmt(st.perfect)], ['Likes', fmt(own ? S.stats.likes : st.likes || 0)], ['Duell-Siege', fmt(own ? S.stats.duelsWon : st.duelsWon || 0)], ['Erfolge', (st.achievements || 0) + '/' + ACHIEVEMENTS.length], ['Beste Verzauberung', st.bestEnchant >= 0 ? this.enchTag(st.bestEnchant) : '–']];
     return '<div class="prof"><div class="prof-head"><img class="prof-avatar" src="' + charIcon(own ? getPlayerLook() : lookFromApp(p.look), 140) + '"><div class="grow">' +
       (own ? '<input id="inp-name" maxlength="16" value="' + esc(S.playerName) + '" placeholder="Dein Name">' : '<div class="name big">' + esc(p.name) + '</div>') +
       '<div class="prof-title">' + this.titleHtml(p.title) + ' ' + Social.crewBadge(own ? S.crew : p.crew, true) + '</div>' + (own ? '<div class="sub">ID: ' + esc(S.playerId) + ' · Online: <b class="' + (Online.status === 'online' ? 'on-ok' : 'on-bad') + '">' + Online.status + '</b>' + (Online.lastError ? '<div class="on-err">' + esc(Online.lastError) + '</div>' : '') + (Online.status !== 'online' ? ' <button class="btn small blue" data-act="reconnect">Erneut verbinden</button>' : '') + '</div>' : '<div class="sub">Zuletzt online: ' + (p.updated ? new Date(p.updated).toLocaleString('de-DE') : '?') + '</div>') +
       '</div>' + (own ? '<div class="prof-btns"><button class="btn gold" data-act="tab" data-t="1">Titel wählen</button><button class="btn blue" data-act="openCreator">Aussehen ändern</button></div>' : '<div class="prof-btns"><button class="btn green big" data-act="visit" data-id="' + esc(p.id) + '">Welt besuchen</button><button class="btn gold" data-act="s_trade" data-id="' + esc(p.id) + '">' + ICONS.trade + ' Handeln</button><button class="btn red" data-act="s_duel" data-id="' + esc(p.id) + '">' + ICONS.swords + ' Duell</button></div>') + '</div>' +
+      (function () { const tr = own ? (S.trophies || []).filter(Boolean) : (p.trophies || []); return tr.length ? '<div class="section-title" style="margin-top:0.6rem">Aquarium</div><div class="aq-mini">' + tr.map(k => { const pk = parseKey(k); return pk.f ? '<img title="' + pk.f.name + '" src="' + fishIcon(pk.f, 48, false, pk.v) + '">' : ''; }).join('') + '</div>' : ''; })() +
       '<div class="section-title" style="margin-top:0.9rem">Vitrine – seltenste Fänge</div><div class="showcase">' +
       [0, 1, 2, 3, 4].map(k => { const sc = (st.showcase || [])[k]; const f = sc && FISH[sc.id];
         if (!f) return '<div class="sc-card empty"><span class="sub">Leerer Platz</span></div>';
@@ -1183,8 +1214,9 @@ const UI = {
     e.fishCount.textContent = fmt(inventoryCount(S));
     e.fishVal.textContent = fmt(inventoryValue(S, true));
     const cl = countClaimables(S);
-    setBadge('badge-enchant', S.pendingEnchant ? 1 : 0);
-    setBadge('badge-ach', cl.ach); setBadge('badge-index', cl.idx); setBadge('badge-quests', cl.quests + (this.eventClaimable() ? 1 : 0)); setBadge('badge-social', Social.badgeCount()); setBadge('badge-prestige', prestigeCheck(S).ok ? 1 : 0);
+    const fb = Features.badges();
+    this._pb = { enchant: S.pendingEnchant ? 1 : 0, ach: cl.ach, index: cl.idx, quests: cl.quests + (this.eventClaimable() ? 1 : 0), social: Social.badgeCount(), prestige: prestigeCheck(S).ok ? 1 : 0,
+      expedition: fb.expedition, login: fb.login, orders: fb.orders, skills: fb.skills };
     this.renderPotionHud();
     this.renderProfileCard();
     // kann man in diesem Gebiet etwas kaufen?
@@ -1193,9 +1225,10 @@ const UI = {
       if (!fsr.hired) { if ((i === 0 || S.fishers[a][i - 1].hired) && S.coins >= fisherCost(a, i)) canFish++; }
       else GEAR.forEach((g, si) => { if (canPayGear(S, gearNextCost(S, a, i, si))) canFish++; });
     });
-    setBadge('badge-fishers', canFish);
+    this._pb.fishers = canFish;
     let canUp = 0; UPGRADES.filter(u => u.id !== 'autosell').forEach(u => { if (S.upgrades[u.id] < u.max && !(u.needArea && S.unlockedAreas <= u.needArea) && S.coins >= upgradeCost(u, S.upgrades[u.id])) canUp++; });
-    setBadge('badge-upgrades', canUp);
+    this._pb.upgrades = canUp;
+    for (const g in UI_GROUPS) setBadge('badge-g-' + g, UI_GROUPS[g].items.reduce((t, it) => t + (this._pb[it[0]] || 0), 0));
     this.renderAreaNav();
     this.renderEventBar();
     const crv = document.getElementById('hud-crystals'); if (crv) { const t = fmt(S.crystals); if (crv.textContent !== t) crv.textContent = t; }

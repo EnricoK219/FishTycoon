@@ -77,7 +77,7 @@ const Boss = {
       d = Math.min(n, BOSS_FISHER_CAP[c.kind] - M.fd); M.fd += d;
     }
     if (c.B.mech === 'rage' && st.total >= st.hp * 0.7) d *= 1.5;
-    d = Math.round(d * (1 + bossUpl('harpune') * 0.1));
+    d = Math.round(d * (1 + bossUpl('harpune') * 0.1) * (1 + xb(S, 'boss')));
     M.d += d; S.stats.bossDmg += d; socialBoss(S, d); this.hit = gameTime;
     if (manual && !VISIT && d > 0) addText(POND.x + (Math.random() - 0.5) * 160, POND.y - 120 - Math.random() * 40, '−' + fmt(d), '#ff5a6a', manual ? 28 : 16, 1.1);
     if (st.total + d >= st.hp) this.send(c, true);

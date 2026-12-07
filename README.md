@@ -1,22 +1,4 @@
-# Fish Tycoon – Angel Tycoon 🎣
-
-Ein Angel-Incremental-Spiel für Windows (Electron). Du startest mit einer einfachen Angel am Waldteich, heuerst Fischer an, rüstest sie aus und arbeitest dich durch 5 Gebiete bis zum Vulkansee – mit Online-Features, Weltbossen und Prestige.
-
-![Vulkansee](docs/vulkansee.png)
-
-## Features
-- **225 Fischarten** in 5 Gebieten (Waldteich, Bergsee, Korallenlagune, Mondsee, Vulkansee), 14 Raritäten bis „Jenseits“, Golden- & Regenbogen-Varianten
-- **30 Fischer** mit je 6 Ausrüstungsteilen, Stufen und Verzauberungen (20 Raritäten, Auren)
-- **22 Upgrades** in 3 Kategorien, Tränke, Würfel, Materialien
-- **Index, 130+ Erfolge, 59 animierte Titel**, tägliche & wöchentliche Aufgaben
-- **Prestige** mit dauerhaften Boni
-- **Online (Firebase):** Ranglisten (gesamt & wöchentlich), Spielersuche, Welten besuchen, Freunde, Welt-Feed
-- **Gemeinschaft:** Wochen-Events mit 5 Zielen, Angelvereine, zeitversetzte Angel-Duelle, unbegrenzter Handel, Köder/Likes/Gästebuch bei Besuchen
-- **Weltboss** alle 30 Minuten (Mega-Boss um 13, 19 und 21 Uhr) mit eigener Währung **Abgrundkristalle** und Kristall-Shop
-
-| Weltboss | Handel |
-|---|---|
-| ![Weltboss](docs/weltboss.png) | ![Handel](docs/handel.png) |
+# Angel Tycoon
 
 ## Starten (Entwicklung)
     npm install
