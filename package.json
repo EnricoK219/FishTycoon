@@ -1,0 +1,34 @@
+{
+  "name": "angel-tycoon",
+  "version": "3.1.0",
+  "description": "Angel Tycoon - Fishing Incremental",
+  "main": "main.js",
+  "author": "Rico",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable",
+    "dist:setup": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "de.rico.angeltycoon",
+    "productName": "Angel Tycoon",
+    "files": [
+      "main.js",
+      "game/**/*"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "AngelTycoon.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}

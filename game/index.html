@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angel Tycoon</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="loading">
+  <div class="ld-bubbles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="ld-center">
+    <div class="ld-logo">
+      <svg class="ld-fish" viewBox="0 0 120 70"><path d="M22 35 L2 14 L8 35 L2 56 Z" fill="#ff8a3a" stroke="#2b1d12" stroke-width="5" stroke-linejoin="round"/><path d="M60 8 Q70 -4 84 10" fill="#ff8a3a" stroke="#2b1d12" stroke-width="5" stroke-linejoin="round"/><ellipse cx="64" cy="35" rx="44" ry="25" fill="#ffc93a" stroke="#2b1d12" stroke-width="5"/><path d="M44 14 v42 M58 11 v48" stroke="#ff8a1f" stroke-width="6" opacity=".7"/><circle cx="88" cy="29" r="7" fill="#fff" stroke="#2b1d12" stroke-width="3"/><circle cx="90" cy="29" r="3.5" fill="#111"/><path d="M98 44 q-6 4 -12 2" stroke="#2b1d12" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      <div class="ld-title"><span>Angel</span><span>Tycoon</span></div>
+    </div>
+    <div class="ld-pond"><div class="ld-wave"></div><div class="ld-bobber"></div></div>
+    <div class="ld-barwrap"><div id="ld-bar"></div></div>
+    <div id="ld-text">Starte…</div>
+    <button id="ld-play">SPIELEN</button>
+    <div id="ld-tip"></div>
+  </div>
+  <div class="ld-version">v3.1</div>
+</div>
+<div id="ui">
+  <!-- untere Leiste -->
+  <div id="bottom-bar">
+    <button class="bar-btn" data-act="open" data-p="fishers"><i id="icon-fishers"></i><span class="lbl">Fischer</span><span id="badge-fishers" class="badge" style="display:none">!</span></button>
+    <button class="bar-btn" data-act="open" data-p="upgrades"><i data-icon="up"></i><span class="lbl">Upgrades</span><span id="badge-upgrades" class="badge" style="display:none">!</span></button>
+    <button class="bar-btn" data-act="open" data-p="enchant"><i data-icon="dice"></i><span class="lbl">Verzaubern</span><span id="badge-enchant" class="badge" style="display:none">!</span></button>
+    <button class="bar-btn" data-act="open" data-p="inventory"><i data-icon="fishbig"></i><span class="lbl">Fische</span></button>
+    <button class="bar-btn" data-act="open" data-p="items"><i data-icon="bag"></i><span class="lbl">Items</span></button>
+    <button class="bar-btn" data-act="open" data-p="index"><i data-icon="book"></i><span class="lbl">Index</span><span id="badge-index" class="badge" style="display:none">!</span></button>
+  </div>
+  <!-- oben mittig: Währungen -->
+  <div id="hud-top">
+    <div class="money coin-cur"><i class="ic" data-icon="coin"></i><div><div id="hud-coins" class="cur-val">0</div><div id="hud-income" class="cur-sub">+0/s</div></div></div>
+    <div class="money fish-cur" data-act="open" data-p="inventory"><i class="ic" data-icon="fish"></i><div><div id="hud-fish" class="cur-val">0</div><div class="cur-sub">Wert <span id="hud-fishval">0</span></div></div></div>
+    <div class="money cr-cur" data-act="open" data-p="boss" data-t="1"><i class="ic" data-icon="crystal"></i><div><div id="hud-crystals" class="cur-val">0</div><div class="cur-sub">Abgrundkristalle</div></div></div>
+    <div class="money ev-cur" id="event-bar" data-act="open" data-p="quests" data-t="2" style="display:none"><i class="ic" data-icon="globe"></i><div><div id="ev-val" class="cur-val">0%</div><div id="ev-sub" class="cur-sub">Event</div></div><div class="ev-mini"><div id="ev-fill"></div></div><span id="badge-event" class="badge" style="display:none">!</span></div>
+  </div>
+  <!-- links mittig: Profil + Buttons -->
+  <div id="hud-left">
+    <div id="profile-card" data-act="open" data-p="profile"></div>
+    <div id="side-btns">
+      <button id="tele-btn" class="sq-btn tele" data-act="open" data-p="area" title="Teleporter"><i data-icon="portal"></i><span id="tele-num" class="tele-num">1</span><span id="badge-tele" class="badge" style="display:none">!</span><span id="tele-lbl" class="side-lbl">Teleporter</span></button>
+      <button id="prestige-btn" class="sq-btn" style="--acc:#ff9ae8" data-act="open" data-p="prestige" title="Prestige"><i data-icon="star"></i><span id="badge-prestige" class="badge" style="display:none">!</span><span class="side-lbl">Prestige</span></button>
+      <button class="sq-btn" style="--acc:#ff9a4a" data-act="open" data-p="social" title="Gemeinschaft"><i data-icon="users"></i><span id="badge-social" class="badge" style="display:none">!</span><span class="side-lbl">Gemeinschaft</span></button>
+      <button class="sq-btn" style="--acc:#6ab8ff" data-act="open" data-p="quests" title="Aufgaben"><i data-icon="scroll"></i><span id="badge-quests" class="badge" style="display:none">!</span><span class="side-lbl">Aufgaben</span></button>
+      <button class="sq-btn" style="--acc:#ffd23a" data-act="open" data-p="ach" title="Erfolge"><i data-icon="trophy"></i><span id="badge-ach" class="badge" style="display:none">!</span><span class="side-lbl">Erfolge</span></button>
+      <button class="sq-btn" style="--acc:#6aff7a" data-act="open" data-p="leader" title="Rangliste"><i data-icon="podium"></i><span class="side-lbl">Rangliste</span></button>
+      <button class="sq-btn" style="--acc:#c8cee0" data-act="open" data-p="settings" title="Einstellungen"><i data-icon="gear"></i><span class="side-lbl">Optionen</span></button>
+    </div>
+  </div>
+  <div id="visit-bar"></div>
+  <!-- unten rechts: Live-Fänge + Tränke -->
+  <div id="hud-br">
+    <div id="feed">
+      <button id="feed-toggle" data-act="feedToggle" title="Ein-/Ausklappen"><svg viewBox="0 0 24 24"><path d="M15 4 L7 12 L15 20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div id="feed-box"><div class="feed-head"><span class="feed-dot"></span>Live-Feed<span class="feed-tabs"><button class="on" data-act="feedTab" data-t="me">Ich</button><button data-act="feedTab" data-t="world">Welt</button></span></div><div id="recent"></div><div id="gfeed" style="display:none"></div></div>
+    </div>
+    <div id="hud-potions"></div>
+  </div>
+  <div id="toasts"></div>
+  <div id="modal-root"></div>
+  <div id="ctx-menu"></div>
+  <div id="ench-announce"></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/render.js"></script>
+<script src="js/online.js"></script>
+<script src="js/music.js"></script>
+<script src="js/loader.js"></script>
+<script src="js/cutscene.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/social.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
