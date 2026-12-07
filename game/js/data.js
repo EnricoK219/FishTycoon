@@ -979,6 +979,7 @@ const SKILLS = {}; SKILL_BRANCHES.forEach(b => b.skills.forEach((k, i) => { k.br
 const NPCS = ['Fischhändlerin Greta', 'Koch Bruno', 'Kapitän Hinnerk', 'Oma Lotte', 'Restaurant „Zum Hecht“', 'Sammler Albert', 'Matrosin Kaja', 'Professor Flosse', 'Bäcker Hans', 'Gräfin von Kiemen'];
 const ORDER_SLOTS = 3, ORDER_COOLDOWN = 5 * 60 * 1000;
 // --- Küche ---
+const DISH_MAX = 3 * 3600 * 1000;   // jedes Gericht wirkt höchstens 3 Stunden (gestapelt)
 const DISHES = [
   { id: 'broetchen', name: 'Fischbrötchen',   need: [[0, 25]],          time: 600,  eff: { speed: 0.2 },                text: '+20% Tempo' },
   { id: 'suppe',     name: 'Fischsuppe',      need: [[1, 15], [2, 5]],  time: 600,  eff: { luck: 0.25 },                text: '+25% Glück' },

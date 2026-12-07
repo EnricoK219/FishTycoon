@@ -38,7 +38,7 @@ function newState() {
     areaCaught: AREAS.map(() => 0),
     fishers: AREAS.map(() => [0, 1, 2, 3, 4, 5].map(newFisher)),
     upgrades: { luck: 0, speed: 0, double: 0, value: 0, offline: 0, autosell: 0, ultra: 0, variant: 0, manual: 0, perfect: 0, triple: 0, deep: 0, bonus: 0, quest: 0, hire: 0, goldval: 0, items: 0, potion: 0, mats: 0, smith: 0, clone: 0, dice: 0 },
-    exped: [], pets: {}, pet: '', login: { n: 0, last: '', streak: 0 }, trophies: [], xp: 0, skills: {}, market: null, orders: [], dish: null,
+    exped: [], pets: {}, pet: '', login: { n: 0, last: '', streak: 0 }, trophies: [], xp: 0, skills: {}, market: null, orders: [], dishes: {},
     epochSeen: Date.now(), prestige: 0, crystals: 0, bossUp: {}, bossPend: {}, bossDone: {}, bossLog: [],
     bait: 0, crew: null, crewClaimed: {}, visitLog: {}, guestbook: [], visitors: [], trades: {}, duels: {},
     friends: {}, ev: { id: '', n: {} }, evHist: {}, evClaimed: {}, season: { id: '', c: 0, b: 0, bf: '', bv: 0 }, seasonPaid: '',
@@ -57,6 +57,7 @@ function newState() {
 // Alte/unvollständige Spielstände auffüllen (inkl. Umstellung Angel-Stufen -> Ausrüstung)
 function migrateState(s) {
   if (s.epochSeen === undefined) s.epochSeen = 1;   // alte Spielstände: vor jedem globalen Reset entstanden
+  if (s.dish !== undefined) { if (s.dish && s.dish.until > Date.now()) { s.dishes = s.dishes || {}; s.dishes[s.dish.id] = Math.min(s.dish.until, Date.now() + DISH_MAX); } delete s.dish; }   // v3.3 → mehrere Gerichte
   const d = newState();
   for (const k in d) if (s[k] === undefined) s[k] = d[k];
   for (const k in d.stats) if (s.stats[k] === undefined) s.stats[k] = d.stats[k];
@@ -697,7 +698,7 @@ function xbCalc(s) {
   const now = Date.now();
   const W = weatherAt(now).W; for (const k in W.eff) add(k, W.eff[k]);
   const D = daytimeNow(now); for (const k in D.eff) add(k, D.eff[k]);
-  if (s.dish && s.dish.until > now) { const d = DISHES.find(x => x.id === s.dish.id); if (d) for (const k in d.eff) add(k, d.eff[k]); }
+  for (const id in (s.dishes || {})) if (s.dishes[id] > now) { const d = DISHES.find(x => x.id === id); if (d) for (const k in d.eff) add(k, d.eff[k]); }
   for (const id in (s.skills || {})) { const K = SKILLS[id]; if (K) add(K.stat, K.per * s.skills[id]); }
   if (s.pet && s.pets && s.pets[s.pet] !== undefined) { const P = PETS.find(p => p.id === s.pet); if (P && P.stat) add(P.stat, P.base + P.per * s.pets[s.pet]); }
   (s.trophies || []).forEach(t => { if (t) { const pk = parseKey(t); if (pk.f) add('luck', trophyBonus(pk.f, pk.v)); } });
@@ -816,12 +817,16 @@ function dishPick(s, need) {   // nimmt die günstigsten passenden Fische (nicht
   }
   return take;
 }
+function dishLeft(s, id) { return Math.max(0, ((s.dishes && s.dishes[id]) || 0) - Date.now()); }
+function dishFull(s, id) { return dishLeft(s, id) >= DISH_MAX - 1000; }
 function cook(s, id) {
-  const D = DISHES.find(x => x.id === id); if (!D) return false;
+  const D = DISHES.find(x => x.id === id); if (!D || dishFull(s, id)) return false;
   const take = dishPick(s, D.need); if (!take) return false;
   for (const k in take) { s.inventory[k] -= take[k]; if (s.inventory[k] <= 0) delete s.inventory[k]; }
   const dur = D.time * 1000 * (1 + xb(s, 'dish')), now = Date.now();
-  s.dish = { id, until: (s.dish && s.dish.id === id && s.dish.until > now ? s.dish.until : now) + dur };
+  if (!s.dishes) s.dishes = {};
+  s.dishes[id] = Math.min(now + DISH_MAX, now + dishLeft(s, id) + dur);
+  for (const k in s.dishes) if (s.dishes[k] <= now) delete s.dishes[k];
   s.stats.dishes++; xbInvalidate();
   return true;
 }

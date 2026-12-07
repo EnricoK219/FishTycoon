@@ -2,12 +2,28 @@
 //  ANGEL TYCOON v3.3 – Wetter & Tageszeit, Expeditionen, Begleiter,
 //  Login-Bonus, Aquarium, Fähigkeiten, Fischmarkt & Aufträge, Küche
 // ============================================================
+// ---------- Gericht-Icons (gleicher Linienstil wie ICONS) ----------
+const DISH_ICONS = {
+  broetchen: _I('#ffb03a', '<path d="M7 21c0-7 8-11 17-11s17 4 17 11z" ' + _D + '/><path d="M15 15.5l2 1.5M23 13.5v2M31 15l-1.5 2" stroke-width="2.4"/><path d="M9 25c4-3 10-4.5 15-4.5 6 0 11 1.6 15 4.5-4 3-9 4.5-15 4.5-5 0-11-1.5-15-4.5z" style="color:#5ac8ff" fill="#5ac8ff" fill-opacity=".35" stroke="#5ac8ff"/><path d="M39 25l4-3v6z" fill="#5ac8ff" fill-opacity=".35" stroke="#5ac8ff"/><path d="M7 31h34c0 4.5-7 7.5-17 7.5S7 35.5 7 31z" ' + _D + '/><path d="M10 28.5c3 1 5-.5 7 .5s4 1 6 0 4 .5 6 0 5 1 8-.5" stroke="#6aff7a" stroke-width="2.6"/>'),
+  suppe: _I('#ffd23a', '<path d="M17 6c-2 3 2 4 0 7M24 4c-2 3 2 4 0 7M31 6c-2 3 2 4 0 7" stroke-width="2.4" opacity=".75"/><path d="M5 20h38c0 11-8 19-19 19S5 31 5 20z" ' + _D + '/><path d="M9 20c5 2.5 25 2.5 30 0" stroke="#ff9a4a"/><path d="M17 24.5c2-1.6 5-1.6 7 0-2 1.6-5 1.6-7 0zM24 24.5l2.5-2v4z" fill="#5ac8ff" fill-opacity=".5" stroke="#5ac8ff" stroke-width="2"/><circle cx="31" cy="26" r="1.6" fill="#6aff7a" stroke="#6aff7a"/><path d="M16 39h16v4H16z" ' + _D + '/>'),
+  grill: _I('#ff6a3a', '<path d="M4 30L44 12" stroke="#c8a070" stroke-width="3"/><path d="M14 25c5-8 14-10 21-7 1.6.7 3 1.8 4 3.2-1 2-2.6 3.8-4.6 5-7.4 4.3-15.4 3-20.4-1.2z" ' + _D + '/><path d="M14 25l-6-3.5.6 9z" ' + _D + '/><path d="M21 21.5l3 4.6M26 19.6l3 4.6M31 18.4l2.6 4" stroke-width="2.2"/><circle cx="35" cy="20.6" r="1.1" fill="currentColor"/><path d="M14 44c-3-3-1-6 1-8 0 2 1.5 3 2.5 3 0-3 2-5 4-6.5-.5 3 3 4.5 3 8 0 2-1.5 3.5-3 3.5M28 44c-2-2-1-4.5.5-6 .3 1.6 1.3 2 2 2 .3-1.7 1.6-3 3-4-.2 2.2 2 3.2 2 5.6 0 1.4-1 2.4-2.2 2.4" stroke="#ffb03a" stroke-width="2.4"/>'),
+  sushi: _I('#ff7a9a', '<ellipse cx="24" cy="36" rx="20" ry="6" stroke="#c8cee0" fill="#c8cee0" fill-opacity=".15"/><circle cx="14" cy="22" r="7.5" stroke="#3a4a3a" fill="#ffffff" fill-opacity=".85" style="stroke:#e8f0f8"/><circle cx="14" cy="22" r="7.5" stroke="#6aff7a" stroke-width="2.6"/><circle cx="14" cy="22" r="3" fill="currentColor" fill-opacity=".9"/><path d="M24 31c0-5 4-7.5 9-7.5s10 2.5 10 7.5z" fill="#fff" fill-opacity=".8" stroke="#e8f0f8" stroke-width="2.4"/><path d="M24 26c3-4.5 8-6 13-5 3 .6 5 2.2 6 4.4-6 2-13 2.2-19 .6z" ' + _D + '/><path d="M30 22.5l2 3.2M35 21.6l1.6 3.2" stroke-width="2"/><path d="M33 8L22 17M38 9L26 18" stroke="#c8a070" stroke-width="2.4"/>'),
+  festmahl: _I('#c87aff', '<path d="M4 38h40" stroke-width="3.4"/><path d="M8 38a16 16 0 0 1 32 0z" ' + _D + '/><circle cx="24" cy="18.5" r="2.8" ' + _D + '/><path d="M14 31a10 10 0 0 1 6-7" stroke-width="2.4" opacity=".8"/><path d="M8 9l1 2.4L11.5 12 9 13l-1 2.4L7 13l-2.5-1L7 11.4zM40 6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#ffd23a" stroke="#ffd23a" stroke-width="1.4"/>'),
+  goetter: _I('#ffe066', '<path d="M24 3v4M10 8l2.6 3M38 8l-2.6 3M4 19h4M40 19h4" stroke-width="2.4" opacity=".8"/><path d="M15 22l2-9 4.5 5L24 10l2.5 8 4.5-5 2 9z" ' + _D + '/><path d="M3 30h42c-1.5 7.5-10 12-21 12S4.5 37.5 3 30z" ' + _D + '/><path d="M15 33c3-3 8-4 12-2.4 1.4.6 2.6 1.4 3.4 2.6-.9 1.3-2 2.3-3.4 2.9-4 1.6-9 .6-12-3.1z" fill="#ff66d9" fill-opacity=".45" stroke="#ff66d9" stroke-width="2.2"/><path d="M15 33l-4-2.4v4.8z" fill="#ff66d9" fill-opacity=".45" stroke="#ff66d9" stroke-width="2.2"/><circle cx="27.5" cy="32.6" r=".9" fill="#ff66d9" stroke="none"/>'),
+};
+function dishIcon(id) { return DISH_ICONS[id] || ICONS.pot; }
+
 const Features = {
-  otterT: 0, petIcons: {}, aqFish: [], lastFlash: 0,
+  otterT: 0, petIcons: {}, aqFish: [], lastFlash: 0, exSel: {},
 
   init() {
     setInterval(() => this.tick(0.25), 250);
     setTimeout(() => { if (loginReady(S) && !UI.modal && !VISIT) UI.open('login'); }, 4500);
+    // Auswahl-Felder nach der Wahl freigeben, damit sich das Fenster weiter live aktualisiert
+    document.addEventListener('change', e => {
+      const t = e.target; if (!t || !t.id || !t.id.startsWith('ex-sel-')) return;
+      this.exSel[t.id.slice(7)] = t.value; t.blur(); if (UI.modal) UI.renderModal(true);
+    });
   },
   tick(dt) {
     if (!S) return;
@@ -20,7 +36,7 @@ const Features = {
     // fertige Expeditionen melden
     S.exped.forEach(X => { if (X.end <= Date.now() && !X.told) { X.told = true; UI.toast(ICONS.compass, 'Expedition zurück!', AREAS[X.a].fishers[X.i].name + ' ist von „' + EXPEDITIONS.find(e => e.id === X.e).name + '“ zurück – Beute abholen!', '#ffb03a'); } });
     // Gericht abgelaufen
-    if (S.dish && S.dish.until <= Date.now() && !S.dish.told) { S.dish.told = true; xbInvalidate(); }
+    if (S.dishes) for (const id in S.dishes) if (S.dishes[id] <= Date.now()) { delete S.dishes[id]; xbInvalidate(); const D = DISHES.find(x => x.id === id); if (D) UI.toast(dishIcon(id), D.name + ' ist aufgegessen', 'Die Wirkung ist vorbei – in der Küche nachkochen', '#ffb03a'); }
     this.renderChip();
   },
   otterCatch() {
@@ -190,7 +206,7 @@ const Features = {
         const locked = S.unlockedAreas <= E.needArea;
         return '<div class="ex-card' + (locked ? ' locked' : '') + '"><div class="name">' + E.name + '</div><div class="sub">' + E.desc + '</div><div class="ex-meta">' + ICONS.clock + fmtDur(E.time) + ' · ~' + E.rolls + ' Item-Würfe · ' + E.fishRolls + ' Glücksfische' + (E.crystals ? ' · Kristalle' : '') + '</div>' +
           (locked ? '<div class="sub">' + ICONS.lock + ' ab ' + AREAS[E.needArea].name + '</div>' :
-            '<select id="ex-sel-' + E.id + '" class="keepf">' + (avail.length ? avail.map(f => '<option value="' + f.a + ':' + f.i + '">' + f.name + ' (' + AREAS[f.a].name + ') · ~' + fmt(f.rate * E.time * E.coins) + ' Coins</option>').join('') : '<option value="">Kein freier Fischer</option>') + '</select>' +
+            '<select id="ex-sel-' + E.id + '" class="keepf">' + (avail.length ? avail.map(f => '<option value="' + f.a + ':' + f.i + '"' + (Features.exSel[E.id] === f.a + ':' + f.i ? ' selected' : '') + '>' + f.name + ' (' + AREAS[f.a].name + ') · ~' + fmt(f.rate * E.time * E.coins) + ' Coins</option>').join('') : '<option value="">Kein freier Fischer</option>') + '</select>' +
             '<button class="btn green ' + (avail.length && S.exped.length < slots ? '' : 'disabled') + '" data-act="f_exStart" data-e="' + E.id + '">Losschicken</button>') + '</div>';
       }).join('') + '</div>';
       return { title: 'Expeditionen', body };
@@ -275,15 +291,16 @@ const Features = {
       return { title: 'Aufträge', body: body + '</div>' };
     },
     kitchen() {
-      const now = Date.now(), active = S.dish && S.dish.until > now ? DISHES.find(d => d.id === S.dish.id) : null;
+      const now = Date.now(), act = DISHES.filter(D => dishLeft(S, D.id) > 0);
       const haveR = r => Object.keys(S.inventory).reduce((t, k) => { const pk = parseKey(k); return t + (pk.f && pk.f.r === r && !S.locked[k] ? S.inventory[k] : 0); }, 0);
-      let body = '<div class="inv-head"><div>Koche Gerichte aus Fischen – sie wirken wie Tränke, aber zusätzlich. Es wirkt immer ein Gericht; dasselbe nochmal kochen verlängert es. Verbraucht werden automatisch die günstigsten passenden Fische (keine gesperrten).</div></div>';
-      body += '<div class="kit-active' + (active ? ' on' : '') + '">' + ICONS.pot + (active ? '<b>' + active.name + '</b> wirkt noch ' + fmtDur((S.dish.until - now) / 1000) + ' · ' + active.text : 'Gerade wirkt kein Gericht') + '</div><div class="kit-grid">';
+      let body = '<div class="inv-head"><div>Koche Gerichte aus Fischen – sie wirken wie Tränke, aber zusätzlich. <b>Alle Gerichte können gleichzeitig wirken.</b> Nochmal kochen verlängert die Wirkung, jedes Gericht aber höchstens bis <b>3 Stunden</b>. Verbraucht werden automatisch die günstigsten passenden Fische (keine gesperrten).</div><div class="sub">' + act.length + '/' + DISHES.length + ' aktiv</div></div>';
+      body += act.length ? '<div class="kit-actives">' + act.map(D => '<div class="kit-chip"><i class="dish-ic">' + dishIcon(D.id) + '</i><b>' + D.name + '</b> ' + fmtClock(dishLeft(S, D.id) / 1000) + '</div>').join('') + '</div>' : '<div class="kit-active">' + ICONS.pot + 'Gerade wirkt kein Gericht</div>';
+      body += '<div class="kit-grid">';
       DISHES.forEach(D => {
-        const can = !!dishPick(S, D.need);
-        body += '<div class="kit-card' + (can ? ' ok' : '') + '"><div class="name">' + D.name + '</div><div class="kit-eff">' + D.text + '</div><div class="sub">' + fmtDur(D.time * (1 + xb(S, 'dish'))) + ' Wirkung</div><div class="kit-need">' +
+        const left = dishLeft(S, D.id), full = dishFull(S, D.id), can = !full && !!dishPick(S, D.need);
+        body += '<div class="kit-card' + (can ? ' ok' : '') + '"><div class="kit-head"><i class="dish-ic">' + dishIcon(D.id) + '</i><div><div class="name">' + D.name + (left > 0 ? '<span class="kit-on-tag">● ' + fmtClock(left / 1000) + '</span>' : '') + '</div><div class="kit-eff">' + D.text + '</div></div></div><div class="sub">+' + fmtDur(D.time * (1 + xb(S, 'dish'))) + ' Wirkung · max. 3h</div><div class="kit-need">' +
           D.need.map(([r, n]) => { const h = haveR(r); return '<span class="' + (h >= n ? 'ok' : 'bad') + '"><i class="rar-dot" style="background:' + RARITIES[r].color + '"></i>' + n + '× ' + RARITIES[r].name + ' <small>(' + fmt(h) + ')</small></span>'; }).join('') +
-          '</div><button class="btn ' + (can ? 'green' : 'grey disabled') + '" data-act="f_cook" data-id="' + D.id + '">Kochen</button></div>';
+          '</div><button class="btn ' + (can ? 'green' : 'grey disabled') + '" data-act="f_cook" data-id="' + D.id + '">' + (full ? 'Voll (3h)' : left > 0 ? 'Verlängern' : 'Kochen') + '</button></div>';
       });
       return { title: 'Küche', body: body + '</div>' };
     },
@@ -293,6 +310,7 @@ const Features = {
       case 'weatherInfo': this.chipOpen = !this.chipOpen; this._chip = ''; Sfx.play('click'); return;
       case 'exStart': {
         const el = document.getElementById('ex-sel-' + d.e); if (!el || !el.value) return;
+        el.blur(); delete this.exSel[d.e];
         const [a, i] = el.value.split(':').map(Number);
         if (startExped(S, a, i, d.e)) { Sfx.play('buy'); UI.toast(ICONS.compass, 'Expedition gestartet', AREAS[a].fishers[i].name + ' bricht auf', '#ffb03a'); } else Sfx.play('error');
         break; }
@@ -308,7 +326,7 @@ const Features = {
       case 'skReset': S.skills = {}; xbInvalidate(); Sfx.play('click'); break;
       case 'mkSell': { let v = 0; Object.keys(S.inventory).filter(k => k.split('@')[0] === d.id && !S.locked[k]).forEach(k => v += sellFish(S, k, S.inventory[k])); if (v) { Sfx.play('coin'); UI.toast(ICONS.coin, 'Verkauft!', '+' + fmt(v) + ' Coins (Marktpreis)', '#ffd23a'); } break; }
       case 'ordGive': { const o = deliverOrder(S, +d.k); if (o) { Sfx.play('legendary'); UI.toast(ICONS.scroll, 'Auftrag erfüllt!', esc(o.npc) + ': +' + fmt(o.coins) + ' Coins + Item', '#6aff7a'); } else Sfx.play('error'); break; }
-      case 'cook': if (cook(S, d.id)) { Sfx.play('buy'); UI.toast(ICONS.pot, 'Lecker!', DISHES.find(x => x.id === d.id).name + ' wirkt jetzt', '#ffb03a'); } else Sfx.play('error'); break;
+      case 'cook': if (cook(S, d.id)) { Sfx.play('buy'); UI.toast(dishIcon(d.id), 'Lecker!', DISHES.find(x => x.id === d.id).name + ' wirkt jetzt', '#ffb03a'); } else Sfx.play('error'); break;
     }
     if (UI.modal) UI.renderModal(true);
   },

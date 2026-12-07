@@ -1144,3 +1144,26 @@ body.visiting #weather-chip { display: none; }
 .kit-card .name { font-size: 1.1rem; font-weight: 800; } .kit-eff { color: #6aff7a; font-weight: 700; font-size: 0.9rem; }
 .kit-need { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.82rem; } .kit-need .bad { color: #ff8a8a; } .kit-need small { color: rgba(255,255,255,0.5); }
 .rar-dot { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.3rem; vertical-align: 0.05rem; }
+
+/* ===== v3.3.1: Item-Filter, Gerichte ===== */
+.item-filter { display: flex; gap: 0.5rem; margin: 0.4rem 0 0.7rem; }
+.if-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.55rem 0.8rem; background: rgba(255,255,255,0.05); border: 0.12rem solid rgba(255,255,255,0.1); border-radius: var(--r, 0.4rem); color: #c8cee0; font: inherit; font-weight: 800; cursor: pointer; transition: background .15s, border-color .15s; }
+.if-btn svg { width: 1.4rem; height: 1.4rem; }
+.if-btn b { background: rgba(0,0,0,0.35); border-radius: 1rem; padding: 0.05rem 0.5rem; font-size: 0.8rem; color: #fff; }
+.if-btn:hover { background: rgba(255,255,255,0.09); }
+.if-btn.on { background: rgba(255,210,58,0.14); border-color: #ffd23a; color: #ffd23a; }
+.dish-ic { display: inline-block; width: 2.6rem; height: 2.6rem; flex: none; } .dish-ic svg { width: 100%; height: 100%; }
+.kit-card .kit-head { display: flex; align-items: center; gap: 0.5rem; }
+.kit-on-tag { display: inline-block; margin-left: 0.3rem; font-size: 0.72rem; color: #6aff7a; font-weight: 800; }
+.kit-actives { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+.kit-chip { display: flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem 0.2rem 0.25rem; background: rgba(255,176,58,0.12); border-left: 0.22rem solid #ffb03a; font-size: 0.8rem; }
+.kit-chip .dish-ic { width: 1.8rem; height: 1.8rem; }
+.pot-chip.dish { border-left-color: #ffb03a; }
+/* Buff-Anzeige unten rechts: kompakte Kacheln, umbrechend in Breite des Live-Feeds (überdeckt die Leiste nicht mehr) */
+#hud-potions { max-width: 17rem; flex-wrap: wrap; justify-content: flex-end; gap: 0.3rem; }
+#hud-potions .pot-chip { flex-direction: column; justify-content: center; width: 3.2rem; padding: 0.25rem 0.1rem 0.2rem; gap: 0.05rem; border-left: none; border-bottom: 0.2rem solid #6aff7a; }
+#hud-potions .pot-chip img, #hud-potions .pot-chip .pc-ic { width: 1.9rem; height: 1.9rem; }
+#hud-potions .pot-chip span { font-size: 0.68rem; line-height: 1; letter-spacing: -0.02em; }
+#hud-potions .pot-chip.dish { border-bottom-color: #ffb03a; }
+#hud-potions .pot-chip.bait { border-bottom-color: #5ac8ff; }
+#hud-potions .pot-chip.crewb { border-bottom-color: #c87aff; }

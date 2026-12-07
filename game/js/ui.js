@@ -226,7 +226,7 @@ const UI = {
         else Sfx.play('error');
         break;
       }
-      case 'gearAll': { let n = 0; GEAR.forEach((g, si) => { if (gearNextCost(S, a, i, si) && gearNextCost(S, a, i, si).kind === 'level' && upgradeGear(S, a, i, si)) n++; }); Sfx.play(n ? 'buy' : 'error'); break; }
+      case 'gearAll': { let n = 0, t = 0; GEAR.forEach((g, si) => { const k = gearNextCost(S, a, i, si) && upgradeGear(S, a, i, si); if (k) { n++; if (k !== 'level') t++; } }); Sfx.play(n ? (t ? 'unlock' : 'buy') : 'error'); if (t) this.toast(ICONS.star, 'Stufe erhöht!', t + ' Ausrüstungsteil' + (t > 1 ? 'e' : '') + ' auf die nächste Stufe gebracht', '#ffd23a'); break; }
       case 'useMenu': { const r = (d.el || null); const b = this._lastBtnRect; this.showCtx(d.id, b ? b.left : window.innerWidth / 2, b ? b.bottom + 4 : window.innerHeight / 2); return; }
       case 'use': {
         const have = S.items[d.id] || 0; const n = d.n === 'max' ? have : +d.n;
@@ -257,6 +257,15 @@ const UI = {
       case 'sellall': if (sellFish(S, d.id, S.inventory[d.id] || 0)) Sfx.play('coin'); break;
       case 'sellEverything': { const v = sellAll(S, this.modal ? this.modal.tab : -1); if (v) { Sfx.play('coin'); this.toast(ICONS.coin, 'Verkauft!', '+' + fmt(v) + ' Coins', '#ffd23a'); } break; }
       case 'lock': S.locked[d.id] = !S.locked[d.id]; if (!S.locked[d.id]) delete S.locked[d.id]; Sfx.play('click'); break;
+      case 'claimAllIdx': {
+        let c = 0, sets = 0;
+        for (let ar = 0; ar < S.unlockedAreas; ar++) {
+          INDEX_MILESTONES.forEach((m, mi) => { c += claimIndex(S, ar, mi); });
+          if (claimDiscovery(S, ar)) sets++; if (claimSet(S, ar, 1)) sets++; if (claimSet(S, ar, 2)) sets++;
+        }
+        if (c || sets) { Sfx.play('legendary'); this.toast(ICONS.book, 'Index-Belohnungen', (c ? '+' + fmt(c) + ' Coins' : '') + (c && sets ? ' & ' : '') + (sets ? sets + ' Sammlungs-Bonus' + (sets > 1 ? 'e' : '') : ''), '#43a8ff'); } else Sfx.play('error');
+        break; }
+      case 'itemF': this.itemF = d.f; this.renderModal(true); Sfx.play('click'); return;
       case 'claimIdx': { const c = claimIndex(S, a, +d.m); if (c) { Sfx.play('coin'); this.toast(ICONS.book, 'Index-Belohnung', '+' + fmt(c) + ' Coins & +5% Fischwert', '#43a8ff'); } break; }
       case 'idxVar': this.modal.var = +d.v; this.renderModal(true); Sfx.play('click'); return;
       case 'claimGold': if (claimSet(S, a, 1)) { Sfx.play('legendary'); this.toast(ICONS.coin, 'Goldene Sammlung!', '+25% Fischwert in ' + AREAS[a].name, '#ffd23a'); } break;
@@ -380,7 +389,7 @@ const UI = {
       let body = '<div class="gear-layout"><div class="gear-left"><img class="gear-portrait" src="' + charIcon(fisherLook(a, i), 200, true) + '"><div class="name big">' + def.name + '</div>' +
         this.fisherStatsHtml(a, i, true) +
         '<div class="mats">' + ['mat_' + a, 'tmat_' + a].map(id => '<div class="mat"><img src="' + itemIcon(id, 40) + '"><span>' + ITEMS[id].name + '</span><b>' + fmt(S.items[id] || 0) + '</b></div>').join('') + '</div>' +
-        '<button class="btn gold" data-act="gearAll" data-a="' + a + '" data-i="' + i + '">Alles Mögliche +1</button>' +
+        '<button class="btn gold" data-act="gearAll" data-a="' + a + '" data-i="' + i + '">Alles Mögliche verbessern</button>' +
         '<div class="ench-mini">' + (fsr.enchant ? this.enchTag(fsr.enchant.r) : '<span class="sub">Keine Verzauberung</span>') + '<button class="btn blue small" data-act="enchOpen" data-a="' + a + '" data-i="' + i + '">Verzaubern</button></div></div><div class="gear-slots">';
       GEAR.forEach((g, si) => {
         const x = fsr.gear[g.id], c = gearCost(a, si, x.t, x.l);
@@ -470,7 +479,7 @@ const UI = {
       const vch = sv === 0 ? 1 - varChance(1) - varChance(2) : varChance(sv);
       let body = '<div class="var-switch">' + [0, 1, 2].map(v => '<button class="vs-btn v' + v + (sv === v ? ' active' : '') + '" data-act="idxVar" data-v="' + v + '"><img src="' + fishIcon(A.fish[0], 40, false, v) + '">' + VARIANTS[v].name + ' <span>×' + VARIANTS[v].mult + '</span></button>').join('') +
         '<div class="sub vs-note">Chance pro Fang beim selbst Angeln (mit deinem aktuellen Glück)</div></div>';
-      body += '<div class="idx-top"><div>Entdeckt: <b>' + foundAll + '/' + NT + '</b> · <span class="gtxt">Golden ' + setCount(S, a, 1) + '/' + N + '</span> · <span class="rtxt">Regenbogen ' + setCount(S, a, 2) + '/' + N + '</span></div><div>Gefangen in ' + A.name + ': <b>' + fmt(S.areaCaught[a]) + '</b></div></div><div class="grid-index">';
+      body += '<div class="idx-top"><div>Entdeckt: <b>' + foundAll + '/' + NT + '</b> · <span class="gtxt">Golden ' + setCount(S, a, 1) + '/' + N + '</span> · <span class="rtxt">Regenbogen ' + setCount(S, a, 2) + '/' + N + '</span></div><div>Gefangen in ' + A.name + ': <b>' + fmt(S.areaCaught[a]) + '</b></div>' + (() => { let n = 0; for (let ar = 0; ar < S.unlockedAreas; ar++) { INDEX_MILESTONES.forEach(m => { if (indexClaimable(S, ar, m)) n++; }); if (discoveryClaimable(S, ar)) n++; if (setClaimable(S, ar, 1)) n++; if (setClaimable(S, ar, 2)) n++; } return '<button class="btn gold small ' + (n ? '' : 'disabled') + '" data-act="claimAllIdx">Alle Belohnungen abholen (' + n + ')</button>'; })() + '</div><div class="grid-index">';
       let sec = -1;
       A.fish.slice().sort((x, y) => x.r - y.r || x.idx - y.idx).forEach(f => {
         const ns = f.r >= 11 ? 2 : f.r >= 8 ? 1 : 0;
@@ -744,7 +753,7 @@ const UI = {
         '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
         '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
         '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
-        '<div class="hint small">Angel Tycoon v3.3 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="hint small">Angel Tycoon v3.3.1 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },
@@ -1174,10 +1183,15 @@ const UI = {
   },
   itemsBody() {
     const order = id => (ITEMS[id].kind === 'potion' ? 0 : ITEMS[id].kind === 'dice' ? 1 + ITEMS[id].luck / 100 : ITEMS[id].kind === 'mat' ? 10 + ITEMS[id].area * 2 : 11 + ITEMS[id].area * 2);
-    const ids = Object.keys(S.items).filter(id => S.items[id] > 0 && ITEMS[id]).sort((x, y) => order(x) - order(y));
+    const F = this.itemF || 'potion', inF = id => F === 'potion' ? ITEMS[id].kind === 'potion' : F === 'dice' ? ITEMS[id].kind === 'dice' : (ITEMS[id].kind === 'mat' || ITEMS[id].kind === 'tmat');
+    const all = Object.keys(S.items).filter(id => S.items[id] > 0 && ITEMS[id]);
+    const ids = all.filter(inF).sort((x, y) => order(x) - order(y));
+    const cntF = f => all.filter(id => f === 'potion' ? ITEMS[id].kind === 'potion' : f === 'dice' ? ITEMS[id].kind === 'dice' : (ITEMS[id].kind === 'mat' || ITEMS[id].kind === 'tmat')).reduce((t, id) => t + S.items[id], 0);
+    const filt = '<div class="item-filter">' + [['potion', 'Tränke', 'flask'], ['dice', 'Würfel', 'dice'], ['mat', 'Upgrade-Items', 'anvil']].map(([f, n, ic]) => '<button class="if-btn' + (F === f ? ' on' : '') + '" data-act="itemF" data-f="' + f + '">' + (ICONS[ic] || '') + '<span>' + n + '</span><b>' + fmt(cntF(f)) + '</b></button>').join('') + '</div>';
     let body = '<div class="hint"><b>Rechtsklick</b> auf einen Trank → x1, x10 oder Max benutzen. Jeder Trank hält <b>' + fmtTime(potionDuration(S)) + '</b>, mehrere stapeln sich in der Dauer. Materialien brauchst du für die Ausrüstung deiner Fischer.</div>';
-    body += '<div class="active-pots">' + Object.keys(POTION_EFFECTS).map(e => '<div class="apot ' + (S.potions[e] > 0 ? 'on' : '') + '"><img src="' + itemIcon(POTION_EFFECTS[e].item, 40) + '"><div><b>' + POTION_EFFECTS[e].name + ' +50%</b><div class="sub">' + (S.potions[e] > 0 ? 'noch ' + fmtClock(S.potions[e]) : 'inaktiv') + '</div></div></div>').join('') + '</div>';
-    if (!ids.length) return body + '<div class="empty">Noch keine Items. Beim Angeln findest du ab und zu Tränke und Materialien – selbst angeln erhöht die Chance!</div>';
+    body += filt;
+    if (F === 'potion') body += '<div class="active-pots">' + Object.keys(POTION_EFFECTS).map(e => '<div class="apot ' + (S.potions[e] > 0 ? 'on' : '') + '"><img src="' + itemIcon(POTION_EFFECTS[e].item, 40) + '"><div><b>' + POTION_EFFECTS[e].name + ' +50%</b><div class="sub">' + (S.potions[e] > 0 ? 'noch ' + fmtClock(S.potions[e]) : 'inaktiv') + '</div></div></div>').join('') + '</div>';
+    if (!ids.length) return body + '<div class="empty">' + (F === 'potion' ? 'Keine Tränke im Lager.' : F === 'dice' ? 'Keine Würfel im Lager.' : 'Keine Upgrade-Items im Lager.') + ' Beim Angeln findest du ab und zu welche – selbst angeln erhöht die Chance!</div>';
     body += '<div class="grid-items">';
     ids.forEach(id => {
       const it = ITEMS[id], pot = it.kind === 'potion';
@@ -1201,6 +1215,7 @@ const UI = {
   renderPotionHud() {
     let h = '';
     Object.keys(POTION_EFFECTS).forEach(e => { if (S.potions[e] > 0) h += '<div class="pot-chip" data-act="open" data-p="items" title="' + POTION_EFFECTS[e].name + ' +50%"><img src="' + itemIcon(POTION_EFFECTS[e].item, 36) + '"><span>' + fmtClock(S.potions[e]) + '</span></div>'; });
+    if (S.dishes) DISHES.forEach(D => { const l = dishLeft(S, D.id); if (l > 0) h += '<div class="pot-chip dish" data-act="open" data-p="kitchen" title="' + D.name + ': ' + D.text + '"><i class="pc-ic">' + dishIcon(D.id) + '</i><span>' + fmtClock(l / 1000) + '</span></div>'; });
     if (S.bait > 0) h += '<div class="pot-chip bait" data-act="open" data-p="social" data-t="3" title="Köder von Besuchern: +10% Glück"><i class="pc-ic">' + ICONS.rod + '</i><span>' + fmtClock(S.bait) + '</span></div>';
     if (crewBonusActive(S)) h += '<div class="pot-chip crewb" data-act="open" data-p="social" data-t="2" title="Vereinsbonus: +' + Math.round(crewLuck(S) * 100) + '% Glück"><i class="pc-ic">' + ICONS.users + '</i><span>Verein</span></div>';
     if (h !== this._potHtml) { document.getElementById('hud-potions').innerHTML = h; this._potHtml = h; }

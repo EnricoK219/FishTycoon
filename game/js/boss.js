@@ -9,13 +9,13 @@ const BOSS_DUR = 5 * 60 * 1000, MEGA_DUR = 10 * 60 * 1000, BOSS_ANNOUNCE = 2 * 6
 const MEGA_HOURS = [13, 19, 21];
 const BOSS_DMG = [10, 15, 25, 40, 70, 120, 250, 500, 1000, 2000, 5000, 12000, 30000, 80000];   // Schaden pro eigenem Fang nach Rarität
 const BOSS_VAR = [1, 2, 5];
-const BOSS_HP = { normal: 1800, mega: 5000 }, BOSS_MIN = { normal: 3, mega: 4 };
+const BOSS_HP = { normal: 2600, mega: 7500 }, BOSS_MIN = { normal: 4, mega: 5 };
 const BOSS_FISHER_CAP = { normal: 600, mega: 1500 };                       // max. Schaden durch Fischer pro Kampf
-const BOSS_REWARD = { normal: { base: 5, per: 100, top: [10, 6, 3] }, mega: { base: 25, per: 60, top: [30, 18, 9] } };
+const BOSS_REWARD = { normal: { base: 12, per: 70, top: [20, 12, 6], coins: 3 }, mega: { base: 50, per: 40, top: [60, 36, 18], coins: 10 } };
 const BOSSES = [
   { id: 'kraken', name: 'Waldkraken',     color: '#6aff7a', fish: { r: 9, shape: 'puffer', c1: '#3a8a3a', c2: '#a8e86a', c3: '#1a5a2a', pattern: 'spots' }, mech: 'none',   mechText: 'Keine Besonderheit – einfach draufhauen!' },
   { id: 'wal',    name: 'Gletscherwal',   color: '#a8d8ff', fish: { r: 9, shape: 'shark',  c1: '#d8ecff', c2: '#ffffff', c3: '#6a9ad8', pattern: 'none' },  mech: 'shield', mechText: 'Frostpanzer: alle 35 Sek. für 12 Sek. – dann machen nur perfekte Fänge Schaden.' },
-  { id: 'drache', name: 'Korallendrache', color: '#5ae8e0', fish: { r: 9, shape: 'sword',  c1: '#ff7a9a', c2: '#ffe0e8', c3: '#3ae0d8', pattern: 'scales' }, mech: 'rage',  mechText: 'Raserei: unter 30% Leben macht jeder Fang 50% mehr Schaden – aber er heilt sich alle 60 Sek. um 5%.' },
+  { id: 'drache', name: 'Korallendrache', color: '#5ae8e0', fish: { r: 9, shape: 'sword',  c1: '#ff7a9a', c2: '#ffe0e8', c3: '#3ae0d8', pattern: 'scales' }, mech: 'rage',  mechText: 'Raserei: unter 30% Leben macht jeder Fang 50% mehr Schaden – aber er heilt sich alle 60 Sek. um 6%.' },
   { id: 'mond',   name: 'Mondleviathan',  color: '#b8a8ff', fish: { r: 9, shape: 'koi',    c1: '#3a2a8a', c2: '#c8b8ff', c3: '#ff9ae8', pattern: 'gradient' }, mech: 'night', mechText: 'Mondnacht: goldene Fische ×4, Regenbogen ×12 Schaden.' },
   { id: 'magma',  name: 'Magmaschlange',  color: '#ff8a3a', fish: { r: 9, shape: 'eel',    c1: '#c82a0a', c2: '#ffb03a', c3: '#2a0a0a', pattern: 'stripes' }, mech: 'heat',  mechText: 'Glut: Fische ab Epic machen doppelten Schaden.' },
 ];
@@ -45,7 +45,11 @@ const Boss = {
     const B = BOSSES[((idx % BOSSES.length) + BOSSES.length) % BOSSES.length];
     return { id: 'B' + start, start, end: start + (mega ? MEGA_DUR : BOSS_DUR), mega, kind: mega ? 'mega' : 'normal', B, name: (mega ? 'Mega-' : '') + B.name };
   },
-  current() { const s = this.slot(Date.now()); return Date.now() < s.end ? s : null; },
+  current() {   // besiegte Bosse verschwinden nach der Todesanimation sofort
+    const s = this.slot(Date.now());
+    if (Date.now() >= s.end || (S && S.bossDone && S.bossDone[s.id]) || (this.killedId === s.id && Date.now() - this.killedAt > 3500)) return null;
+    return s;
+  },
   next() { return this.slot(Math.floor(Date.now() / BOSS_SLOT) * BOSS_SLOT + BOSS_SLOT); },
   upcoming(n) { const out = []; let t = Math.floor(Date.now() / BOSS_SLOT) * BOSS_SLOT; for (let k = 0; k < n; k++) { out.push(this.slot(t)); t += BOSS_SLOT; } return out; },
   timeStr(ms) { return new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); },
@@ -58,7 +62,7 @@ const Boss = {
     list.sort((a, b) => b.d - a.d);
     const total = list.reduce((t, x) => t + x.d, 0), n = list.length;
     // Regeneration: der Boss heilt sich jede volle Minute (Drache stärker)
-    const ticks = Math.max(0, Math.floor((Math.min(Date.now(), c.end) - c.start) / 60000)), regen = c.B.mech === 'rage' ? 0.05 : 0.03;
+    const ticks = Math.max(0, Math.floor((Math.min(Date.now(), c.end) - c.start) / 60000)), regen = c.B.mech === 'rage' ? 0.06 : 0.04;
     return { list, total, n, hp: Math.round(BOSS_HP[c.kind] * Math.max(BOSS_MIN[c.kind], n) * (1 + regen * ticks)), regen };
   },
   shieldOn(c) { return c.B.mech === 'shield' && ((Date.now() - c.start) % 35000) >= 23000; },
@@ -96,7 +100,7 @@ const Boss = {
   },
   // ---------- Belohnung ----------
   async settle() {
-    const ids = Object.keys(S.bossPend).filter(id => S.bossPend[id].end && S.bossPend[id].end + 8000 < Date.now());
+    const ids = Object.keys(S.bossPend).filter(id => { const M = S.bossPend[id]; return (M.end && M.end + 8000 < Date.now()) || (M.killedAt && M.killedAt + 3000 < Date.now()); });
     for (const id of ids) {
       const M = S.bossPend[id]; delete S.bossPend[id];
       if (S.bossDone[id] || !(M.d > 0)) continue;
@@ -112,12 +116,22 @@ const Boss = {
       if (rank >= 1 && rank <= 3 && st.n > 1) cr += R.top[rank - 1];
       cr = Math.max(1, Math.round(cr * (killed ? 1 : 0.25) * (1 + bossUpl('sammler') * 0.05)));
       S.crystals += cr; S.stats.crystalsTotal += cr; S.stats.bossFights++;
-      const items = {};
-      if (killed) { S.stats.bossKills++; if (c.mega) { S.stats.megaKills++; items.pot_mega = 1; items[eventDice(S)] = 1; } }
+      const items = {}, ar = Math.min(4, S.unlockedAreas - 1);
+      let coins = 0;
+      if (killed) {
+        S.stats.bossKills++;
+        coins = Math.round(QUEST_REWARD[Math.min(QUEST_REWARD.length - 1, ar)] * R.coins * Math.max(0.3, Math.min(1, M.d / (BOSS_HP[c.kind] * 1.5))));
+        items[['pot_luck', 'pot_coin', 'pot_speed'][Math.floor(Math.random() * 3)]] = c.mega ? 4 : 2;
+        items['mat_' + ar] = c.mega ? 12 : 4;
+        if (Math.random() < (c.mega ? 1 : 0.35)) items['tmat_' + ar] = c.mega ? 3 : 1;
+        if (c.mega) { S.stats.megaKills++; items.pot_mega = 2; items[eventDice(S)] = 2; }
+        else if (Math.random() < 0.25) items[eventDice(S)] = 1;
+      }
+      if (coins) earn(S, coins);
       for (const k in items) addItem(S, k, items[k]);
       S.bossLog.unshift({ id, name: c.name, mega: c.mega, killed, d: M.d, rank, n: st.n, cr, t: c.start });
       S.bossLog = S.bossLog.slice(0, 15);
-      UI.toast(ICONS.crystal, killed ? c.name + ' besiegt!' : c.name + ' ist entkommen', '+' + cr + ' Abgrundkristalle' + (Object.keys(items).length ? ' + Items' : '') + ' · dein Schaden ' + fmt(M.d) + (rank ? ' (Platz ' + rank + '/' + st.n + ')' : ''), killed ? '#7af0ff' : '#c8cee0');
+      UI.toast(ICONS.crystal, killed ? c.name + ' besiegt!' : c.name + ' ist entkommen', '+' + cr + ' Abgrundkristalle' + (coins ? ', +' + fmt(coins) + ' Coins' : '') + (Object.keys(items).length ? ' + ' + Object.values(items).reduce((t, x) => t + x, 0) + ' Items' : '') + ' · dein Schaden ' + fmt(M.d) + (rank ? ' (Platz ' + rank + '/' + st.n + ')' : ''), killed ? '#7af0ff' : '#c8cee0');
       Sfx.play(killed ? 'legendary' : 'click');
       saveGame();
     }
@@ -143,7 +157,7 @@ const Boss = {
         if (this.announced !== c.id + 's') { this.announced = c.id + 's'; UI.toast(ICONS.crystal, c.name + ' ist aufgetaucht!', 'Fang Fische, um ihm Schaden zu machen – selbst angeln trifft am stärksten', c.B.color); Sfx.play('legendary'); fx.flash = 0.25; fx.flashColor = c.B.color; }
         this.poll(c); this.send(c, false);
         const st = this.state(c);
-        if (st.total >= st.hp && this.killedId !== c.id) { this.killedId = c.id; if (S.bossPend[c.id]) S.bossPend[c.id].killed = true; this.dying = gameTime; fx.flash = 0.4; fx.flashColor = '#fff'; fx.shake = Math.max(fx.shake, 10); Sfx.play('legendary'); }
+        if (st.total >= st.hp && this.killedId !== c.id) { this.killedId = c.id; this.killedAt = Date.now(); if (S.bossPend[c.id]) { S.bossPend[c.id].killed = true; S.bossPend[c.id].killedAt = Date.now(); } this.dying = gameTime; fx.flash = 0.4; fx.flashColor = '#fff'; fx.shake = Math.max(fx.shake, 10); Sfx.play('legendary'); }
       }
     } else {
       const nx = this.next(), left = nx.start - Date.now();
@@ -236,7 +250,7 @@ const Boss = {
         '<div class="ev-bar"><div class="ev-fill" style="width:' + (pc * 100) + '%;background:' + c.B.color + '"></div><span>' + fmt(Math.max(0, st.hp - st.total)) + ' / ' + fmt(st.hp) + ' Leben</span></div>' +
         '<div class="sub">' + c.B.mechText + '</div><div class="section-title">Schaden</div><div class="ev-top-list">' + st.list.slice(0, 10).map((p, k) => '<div class="ev-row' + (p.id === S.playerId ? ' me' : '') + '"><b>' + (k + 1) + '.</b><span class="grow">' + esc(p.name) + '</span><b>' + fmt(p.d) + '</b></div>').join('') + (M ? '' : '<div class="sub">Fang Fische, um mitzumachen!</div>') + '</div></div>';
     }
-    body += '<div class="hint"><b>So funktioniert’s:</b> Alle 30 Minuten (zu :00 und :30) taucht ein Weltboss für 5 Minuten auf, um 13, 19 und 21 Uhr ein <b>Mega-Boss</b> für 10 Minuten (viel mehr Leben, etwa 3–5× Belohnung + Items). Alle Spieler kämpfen gegen dieselbe Lebensleiste, die mit jedem Teilnehmer wächst – und <b>jeder Boss heilt sich jede Minute um 3%</b> (Drache 5%), also schnell und gemeinsam zuschlagen! ' +
+    body += '<div class="hint"><b>So funktioniert’s:</b> Alle 30 Minuten (zu :00 und :30) taucht ein Weltboss für 5 Minuten auf, um 13, 19 und 21 Uhr ein <b>Mega-Boss</b> für 10 Minuten (viel mehr Leben, deutlich mehr Kristalle, Coins und Items). Alle Spieler kämpfen gegen dieselbe Lebensleiste, die mit jedem Teilnehmer wächst – und <b>jeder Boss heilt sich jede Minute um 4%</b> (Drache 6%), also schnell und gemeinsam zuschlagen! ' +
       'Selbst angeln macht den meisten Schaden (Common ' + BOSS_DMG[0] + ' … Unmöglich ' + fmt(BOSS_DMG[10]) + ', perfekt ×2, Golden ×2, Regenbogen ×5), Fischer helfen ein bisschen. Besiegt = volle Kristalle, entkommen = ein Viertel. Die Top 3 beim Schaden bekommen extra.</div>';
     body += '<div class="section-title">Nächste Bosse</div><div class="bs-sched">' + this.upcoming(8).filter(s => s.end > Date.now()).slice(0, 6).map(s => '<div class="bs-slot' + (s.mega ? ' mega' : '') + '" style="--bc:' + s.B.color + '"><b>' + this.timeStr(s.start) + '</b><span>' + (s.mega ? 'MEGA · ' : '') + s.B.name + '</span></div>').join('') + '</div>';
     body += '<div class="section-title">Die Bosse</div><div class="bs-list">' + BOSSES.map(B => '<div class="bs-b" style="--bc:' + B.color + '"><b>' + B.name + '</b><span class="sub">' + B.mechText + '</span></div>').join('') + '</div>';
