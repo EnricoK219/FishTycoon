@@ -21,6 +21,17 @@ const Upd = {
   },
   check(auto) { if (!window.updater) return; this.auto = !!auto; if (!auto) this.st = { state: 'checking' }; updater.check().catch(() => {}); },
   install() { if (!window.updater || this.st.state !== 'ready') return; saveGame(); UI.toast(ICONS.up, 'Update wird installiert', 'Das Spiel startet gleich neu…', '#6aff7a'); setTimeout(() => updater.install(), 400); },
+  // Hardware-Beschleunigung (nur Desktop-Version)
+  gfx: null, gfxWant: null,
+  gfxHtml() {
+    if (!window.gfx) return '';
+    if (!this.gfx) { this.gfx = { off: false, loading: true }; window.gfx.get().then(r => { this.gfx = r; this.gfxWant = r.off; }); }
+    const want = this.gfxWant === null ? this.gfx.off : this.gfxWant, changed = want !== this.gfx.off;
+    return '<div class="row"><div class="grow"><div class="name">Hardware-Beschleunigung (Grafikkarte)</div><div class="sub">Wenn der Bildschirm weiß flackert oder das Spiel trotz Potato-Modus ruckelt, probier sie <b>aus</b> zu schalten – manche Grafiktreiber vertragen sich nicht mit dem Spiel. Wirkt erst nach einem Neustart.' + (changed ? ' <span class="warn">Neustart nötig!</span>' : '') + '</div></div>' +
+      '<button class="btn small ' + (want ? 'grey' : 'green') + '" data-act="gfxTog">' + (want ? 'Aus' : 'An') + '</button>' + (changed ? ' <button class="btn small gold" data-act="gfxRestart">Jetzt neu starten</button>' : '') + '</div>';
+  },
+  gfxToggle() { if (!window.gfx || !this.gfx) return; const want = !(this.gfxWant === null ? this.gfx.off : this.gfxWant); this.gfxWant = want; window.gfx.set(want); },
+  gfxRestart() { try { saveGame(); } catch (e) {} window.gfx.restart(); },
   html() {
     const i = this.info, s = this.st, cur = (i && i.version) || (s && s.current) || '';
     let row;

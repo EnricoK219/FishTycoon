@@ -5,6 +5,16 @@ const path = require('path');
 // Musik darf ohne extra Klick starten
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
+// Hardware-Beschleunigung abschaltbar (hilft bei weißem Flackern mancher Grafiktreiber) – wirkt nach Neustart
+const fs = require('fs');
+const gpuFile = () => path.join(app.getPath('userData'), 'gpu.json');
+let gpuOff = false;
+try { gpuOff = JSON.parse(fs.readFileSync(gpuFile(), 'utf8')).off === true; } catch (e) {}
+if (gpuOff) app.disableHardwareAcceleration();
+ipcMain.handle('gpu:get', () => ({ off: gpuOff }));
+ipcMain.handle('gpu:set', (_e, off) => { try { fs.writeFileSync(gpuFile(), JSON.stringify({ off: !!off })); return true; } catch (e) { return false; } });
+ipcMain.handle('app:restart', () => { app.relaunch(); app.exit(0); });
+
 let win = null;
 function createWindow() {
   win = new BrowserWindow({

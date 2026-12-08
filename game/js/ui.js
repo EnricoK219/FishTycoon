@@ -290,8 +290,12 @@ const UI = {
       case 'claimAllAch': { let t = 0; ACHIEVEMENTS.forEach(x => t += claimAch(S, x.id)); if (t) { Sfx.play('coin'); this.toast(ICONS.trophy, 'Belohnungen', '+' + fmt(t) + ' Coins', '#ffd23a'); } break; }
       case 'unlock': if (unlockArea(S, a)) { Sfx.play('unlock'); this.close(); switchArea(a); this.toast(ICONS.unlock, 'Neues Gebiet!', AREAS[a].name + ' freigeschaltet', '#ff66d9'); fx.flash = 0.5; fx.flashColor = '#fff'; } else Sfx.play('error'); break;
       case 'updCheck': Upd.check(false); break;
+      case 'gfxTog': Upd.gfxToggle(); Sfx.play('click'); break;
+      case 'gfxRestart': Upd.gfxRestart(); break;
       case 'updInstall': Upd.install(); break;
       case 'set': S.settings[d.k] = !S.settings[d.k]; if (d.k === 'toasts' && !S.settings.toasts) document.getElementById('toasts').innerHTML = ''; Sfx.play('click'); if (d.k === 'music') Music.start(); if (d.k === 'potato') { fx.particles.length = 0; fx.flights.length = 0; resize(); } break;
+      case 'setFps': S.settings.fps = +d.v; Sfx.play('click'); break;
+      case 'setFlash': S.settings.flash = S.settings.flash === false; fx.flash = 0; Sfx.play('click'); break;
       case 'fullscreen': this.toggleFullscreen(); break;
       case 'export': {
         const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
@@ -763,10 +767,12 @@ const UI = {
           '<option value="99"' + (S.settings.animFrom >= 99 ? ' selected' : '') + '>Aus</option></select></div>' +
         tg('shake', 'Bildschirm-Wackeln') +
         '<div class="row"><div class="grow"><div class="name">Benachrichtigungen oben in der Mitte</div><div class="sub">Meldungen zu Erfolgen, Aufgaben, Funden, Weltboss, Updates usw. Belohnungen musst du weiterhin selbst abholen (oder mit Auto-Abholen).</div></div><button class="btn small ' + (S.settings.toasts !== false ? 'green' : 'grey') + '" data-act="set" data-k="toasts">' + (S.settings.toasts !== false ? 'An' : 'Aus') + '</button></div>' +
-        '<div class="row"><div class="grow"><div class="name">Potato-Modus</div><div class="sub">Für schwächere PCs: schaltet Fang-Effekte (fliegende Fische, Spritzer, Partikel, Kosmetik-Effekte), Verzauberungs-Auren, Leuchten/Schatten und Wetter-Optik ab und rendert in normaler statt hoher Auflösung. Alle Boni bleiben gleich.</div></div><button class="btn small ' + (S.settings.potato ? 'green' : 'grey') + '" data-act="set" data-k="potato">' + (S.settings.potato ? 'An' : 'Aus') + '</button></div>' +
+        '<div class="row"><div class="grow"><div class="name">Potato-Modus</div><div class="sub">Für schwächere PCs: schaltet Fang-Effekte (fliegende Fische, Spritzer, Partikel, Kosmetik-Effekte), Verzauberungs-Auren, Leuchten/Schatten, Bildschirm-Blitze & Wackeln, Wetter-Optik und alle Menü-Animationen ab, begrenzt auf 30 Bilder/Sek. und rendert auf großen Monitoren in geringerer Auflösung. Alle Boni bleiben gleich.</div></div><button class="btn small ' + (S.settings.potato ? 'green' : 'grey') + '" data-act="set" data-k="potato">' + (S.settings.potato ? 'An' : 'Aus') + '</button></div>' +
+        '<div class="row"><div class="grow"><div class="name">Bildrate begrenzen</div><div class="sub">Weniger Bilder pro Sekunde = deutlich weniger Last, vor allem auf großen oder 144-Hz-Monitoren. Im Potato-Modus immer 30.</div></div>' + [30, 60, 999].map(v => '<button class="btn small ' + (((S.settings.fps || 60) === v) ? 'green' : 'grey') + '" data-act="setFps" data-v="' + v + '">' + (v === 999 ? 'Max' : v) + '</button>').join(' ') + '</div>' +
+        '<div class="row"><div class="grow"><div class="name">Bildschirm-Blitze</div><div class="sub">Das kurze Aufleuchten des Bildschirms bei seltenen Fängen, Explosionen, Bossen usw. Im Potato-Modus immer aus.</div></div><button class="btn small ' + (S.settings.flash !== false ? 'green' : 'grey') + '" data-act="setFlash">' + (S.settings.flash !== false ? 'An' : 'Aus') + '</button></div>' +
         '<div class="row"><div class="grow"><div class="name">Wetter- & Tageszeit-Effekte</div><div class="sub">Regen, Schnee, Nebel, Wolken, Sonnenstrahlen, Nacht-Tönung, Sterne. Die Wetter-Boni gelten auch, wenn die Effekte aus sind.</div></div><button class="btn small ' + (S.settings.weatherFx !== false ? 'green' : 'grey') + '" data-act="set" data-k="weatherFx">' + (S.settings.weatherFx !== false ? 'An' : 'Aus') + '</button></div>' +
         '<div class="row"><div class="grow name">Vollbild (F11)</div><button class="btn small blue" data-act="fullscreen">Umschalten</button></div></div>' +
-        Upd.html() +
+        Upd.gfxHtml() + Upd.html() +
         '<div class="section"><div class="section-title">Spielstand</div><div class="hint">Wird automatisch alle 10 Sekunden gespeichert. Mit Export/Import kannst du ihn auf einen anderen PC mitnehmen.</div>' +
         '<textarea id="save-code" placeholder="Hier erscheint der Export-Code bzw. Code zum Importieren einfügen"></textarea>' +
         '<div class="btnrow"><button class="btn blue" data-act="export">Exportieren</button><button class="btn green" data-act="import">Importieren</button>' +
@@ -795,10 +801,17 @@ const UI = {
     e.hits.push({ t: performance.now(), n }); e.total += n;
     this.recentShow(e, 'up');
   },
+  // Zähler-Update gesammelt einmal pro Bild statt bei jedem Fang (vorher erzwang jeder Fang ein komplettes Neu-Layout der Seite)
   recentShow(e, dir) {
-    const nEl = e.el.querySelector('.rc-n'); if (e.shown === e.total) return;
-    e.shown = e.total; nEl.textContent = '×' + fmt(e.total);
-    nEl.classList.remove('up', 'down'); void nEl.offsetWidth; nEl.classList.add(dir);
+    if (e.shown === e.total) return;
+    e.dir = dir; (this._rcDirty || (this._rcDirty = new Set())).add(e);
+    if (this._rcRaf) return;
+    this._rcRaf = requestAnimationFrame(() => {
+      this._rcRaf = 0; const list = [...this._rcDirty]; this._rcDirty.clear();
+      list.forEach(e => { const nEl = e.el.querySelector('.rc-n'); e.shown = e.total; nEl.textContent = '×' + fmt(e.total); nEl.classList.remove('up', 'down'); });
+      if (potato()) return;
+      requestAnimationFrame(() => list.forEach(e => e.el.querySelector('.rc-n').classList.add(e.dir)));
+    });
   },
   recentTick() {
     const now = performance.now();

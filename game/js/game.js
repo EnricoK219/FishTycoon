@@ -39,7 +39,8 @@ window.addEventListener('beforeunload', saveGame);
 
 // ---------------- Größe / Skalierung ----------------
 function resize() {
-  view.cw = window.innerWidth; view.ch = window.innerHeight; view.dpr = potato() ? 1 : Math.min(2, window.devicePixelRatio || 1);
+  view.cw = window.innerWidth; view.ch = window.innerHeight; view.dpr = potato() ? Math.min(1, Math.sqrt(2073600 / (view.cw * view.ch))) : Math.min(2, window.devicePixelRatio || 1);   // Potato: höchstens ~Full-HD-Pixel, wird hochskaliert
+  document.body.classList.toggle('potato', potato());
   canvas.width = Math.round(view.cw * view.dpr); canvas.height = Math.round(view.ch * view.dpr);
   bgCanvas.width = canvas.width; bgCanvas.height = canvas.height;
   view.s = Math.min(view.cw / W, view.ch / H);
@@ -179,7 +180,7 @@ function onCatch(f0, n, res, pos, bob, manual, perfect, extra) {
   });
   // Ab welcher Rarität die große Fang-Animation kommt (Einstellung, 99 = aus).
   // Unter Legendary nur bei eigenen Fängen, Legendary nur im sichtbaren Gebiet – sonst würde der Bildschirm ständig blockiert.
-  const from = S.settings.animFrom === undefined ? 5 : S.settings.animFrom;
+  const from = potato() ? 99 : S.settings.animFrom === undefined ? 5 : S.settings.animFrom;
   const anim = R >= from && (R >= 5 || manual || (R === 4 && visible));
   if (vr === 2) { UI.toast(fishIcon(f0, 48, false, 2), 'REGENBOGEN!', f.name + ' (×' + VARIANTS[2].mult + ' Wert)' + (visible ? '' : ' – ' + AREAS[f.area].name), '#ff66d9'); Sfx.play('legendary'); fx.flash = 0.3; fx.flashColor = '#ff9ae8'; }
   else if (vr === 1 && manual) Sfx.play('coin');
@@ -518,7 +519,7 @@ function render() {
   });
   ctx.globalAlpha = 1;
   // Blitz
-  if (fx.flash > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = fx.flash * 0.6; ctx.fillStyle = fx.flashColor; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
+  if (fx.flash > 0 && !potato() && S.settings.flash !== false) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(0.28, fx.flash * 0.45); ctx.fillStyle = fx.flashColor; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
   if (fx.rare) drawRare(fx.rare);
 }
 
@@ -532,6 +533,7 @@ function update(dt) {
   const pCap = potato() ? 40 : 700; if (fx.particles.length > pCap) fx.particles.splice(0, fx.particles.length - pCap);
   fx.texts.forEach(t => t.life -= dt); fx.texts = fx.texts.filter(t => t.life > 0);
   if (fx.texts.length > 30) fx.texts.splice(0, fx.texts.length - 30);
+  if (potato()) fx.shake = 0;
   fx.shake = Math.max(0, fx.shake - dt * 30); fx.flash = Math.max(0, fx.flash - dt * 1.5);
   if (fx.rare) { fx.rare.t += dt; if (fx.rare.t >= fx.rare.dur) fx.rare = null; }
   if (!fx.rare && fx.rareQueue.length) {
@@ -542,7 +544,10 @@ function update(dt) {
 }
 
 let lastFrame = performance.now();
+function maxFps() { return potato() ? 30 : (S && S.settings && S.settings.fps) || 60; }
 function frame(now) {
+  const lim = maxFps();
+  if (lim < 999 && now - lastFrame < 1000 / lim - 2) { requestAnimationFrame(frame); return; }
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
   frameDt = dt; update(dt); render(); UI.frame();
   requestAnimationFrame(frame);
