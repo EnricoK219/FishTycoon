@@ -163,7 +163,7 @@ const Dungeon = {
       { k: 'key', v: 1, label: 'Tauchschlüssel', icon: 'anchor' },
     ];
     const opts = []; while (opts.length < 3) { const o = all.splice(Math.floor(Math.random() * all.length), 1)[0]; opts.push(o); }
-    this.run.choice = { type: 'treasure', opts, picks: 1 + this.rel('karte'), taken: [] };
+    this.run.choice = { type: 'treasure', opts, picks: Math.min(opts.length, 1 + this.rel('karte')), taken: [] };   // nie mehr Picks als Belohnungen
     Sfx.play('epic');
   },
   offerCurse() { this.run.choice = { type: 'curse', c: DG_CURSES.filter(c => !this.run.curses[c.id])[Math.floor(Math.random() * DG_CURSES.filter(c => !this.run.curses[c.id]).length)] || null }; if (!this.run.choice.c) this.next(); },
@@ -182,7 +182,7 @@ const Dungeon = {
       else if (o.k === 'heart') R.hearts = this.maxHearts();
       else if (o.k === 'key') dgAddKeys(S, 1);
       Sfx.play('coin');
-      if (C.taken.length >= C.picks) this.next();
+      if (C.taken.length >= Math.min(C.picks, C.opts.length)) this.next();
     } else if (C.type === 'curse') {
       if (d.k === 'yes') { R.curses[C.c.id] = 1; if (C.c.id === 'fragil') R.hearts = Math.min(R.hearts, this.maxHearts()); if (R.hearts <= 0) R.hearts = 1; Sfx.play('epic'); fx.flash = 0.3; fx.flashColor = '#8a2aff'; }
       this.next();

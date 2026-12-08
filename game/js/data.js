@@ -1391,7 +1391,7 @@ const DG_RELICS = [
   { id: 'stern',    name: 'Seestern',       icon: 'star',    color: '#ffb84a', text: 'Jeder 5. perfekte Fang heilt 1 Leben' },
   { id: 'kompass',  name: 'Tiefenkompass',  icon: 'compass', color: '#c87aff', text: 'Seltene Tiefsee-Fische doppelt so häufig' },
   { id: 'flut',     name: 'Sturmflut',      icon: 'w_storm', color: '#3aa8ff', text: 'Spezialfähigkeiten laden im Tauchgang doppelt so schnell' },
-  { id: 'karte',    name: 'Schatzkarte',    icon: 'scroll',  color: '#e8b06a', text: 'Schatz-Etagen: 2 Belohnungen statt 1' },
+  { id: 'karte',    name: 'Schatzkarte',    icon: 'scroll',  color: '#e8b06a', text: 'Schatz-Etagen: +1 Belohnung (bis alle 3)' },
   { id: 'panzer',   name: 'Panzerschale',   icon: 'anchor',  color: '#a8c8e8', text: 'Die nächste verpasste Etage kostet kein Leben' },
   { id: 'rausch',   name: 'Tiefenrausch',   icon: 'flame',   color: '#ff8a3a', text: 'Fang-Etagen: jeder Fang +1, aber −5 Sek.' },
 ];
