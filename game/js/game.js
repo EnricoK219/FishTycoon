@@ -54,7 +54,7 @@ function worldTransform(c) { c.setTransform(view.dpr * view.s, 0, 0, view.dpr * 
 function toWorld(mx, my) { return { x: (mx - view.offX) / view.s, y: (my - view.offY) / view.s }; }
 
 function ensureBackground() {
-  const theme = AREAS[viewArea()].theme;
+  const theme = Dungeon.run ? 'deep' : AREAS[viewArea()].theme;
   const key = theme + canvas.width + 'x' + canvas.height;
   if (key === bgKey) return;
   bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
@@ -151,7 +151,7 @@ function onCatch(f0, n, res, pos, bob, manual, perfect, extra) {
   if (!VISIT) { Boss.onCatch(f0, n, vr, manual, perfect); gainXP(S, f0, manual, perfect); }
   if (!VISIT && (R >= FEED_MIN_RARITY || (vr === 2 && R >= 3))) Online.postFeed(f0, vr);
   UI.recentAdd('f:' + invKey(f0.id, vr), vname + f0.name, fishIcon(f0, 40, false, vr), vr === 1 ? '#ffd23a' : vr === 2 ? '#ff9ae8' : R === 6 ? '#c9a8ff' : RARITIES[R].color, n, R * 10 + vr * 40);
-  const visible = !VISIT && f.area === S.currentArea;
+  const visible = !VISIT && !Dungeon.run && f.area === S.currentArea;
   if (visible) {
     splash(bob.x, bob.y);
     flyFish(f, bob, pos);
@@ -239,12 +239,13 @@ function playerAction() {
   const p = player;
   if (p.state === 'idle') { p.state = 'cast'; p.t = 0; Sfx.play('cast'); }
   else if (p.state === 'wait') { addText(PLAYER_POS.x, PLAYER_POS.y - 120, 'Noch nicht…', '#ffffff', 20, 0.8); }
-  else if (p.state === 'bite') { manualCatch(p.t < perfectWindow(S)); }
+  else if (p.state === 'bite') { manualCatch(p.t < perfectWindow(S) + Dungeon.perfectBonus()); }
   else if (p.state === 'reel' || p.state === 'cast') { p.recast = true; }
 }
 let DUEL = null;   // { id, role, opp, oppName, start, end, score, catches, perfect, best, done }
 function duelLive() { const t = Date.now(); return DUEL && !DUEL.done && t >= DUEL.start && t < DUEL.end; }
 function manualCatch(perfect) {
+  if (Dungeon.run) { Dungeon.manualCatch(perfect); return; }
   const a = S.currentArea, dl = duelLive();
   const luck = dl ? MANUAL_LUCK * (perfect ? PERFECT_LUCK : 1) : areaLuck(S, a) * MANUAL_LUCK * (1 + upl('manual') * 0.1) * (1 + xb(S, 'mluck')) * (perfect ? PERFECT_LUCK : 1);
   const f = rollFish(a, luck);
@@ -269,9 +270,9 @@ function manualCatch(perfect) {
 }
 function updatePlayer(dt) {
   const p = player; p.t += dt;
-  if (p.state === 'cast' && p.t > CAST_TIME) { p.state = 'wait'; p.t = 0; p.wait = (1.6 + Math.random() * 2.2) / (duelLive() ? 1 : Math.sqrt(speedMult(S)) / (1 - Math.min(0.5, xb(S, 'mwait')))) * Boss.waitMult(); Sfx.play('splash'); splash(bobberPos(PLAYER_POS).x, bobberPos(PLAYER_POS).y); }
+  if (p.state === 'cast' && p.t > CAST_TIME) { p.state = 'wait'; p.t = 0; p.wait = (1.6 + Math.random() * 2.2) / (duelLive() ? 1 : Math.sqrt(speedMult(S)) / (1 - Math.min(0.5, xb(S, 'mwait')))) * (Dungeon.run ? Dungeon.waitMult() : Boss.waitMult()); Sfx.play('splash'); splash(bobberPos(PLAYER_POS).x, bobberPos(PLAYER_POS).y); }
   else if (p.state === 'wait' && p.t > p.wait) { p.state = 'bite'; p.t = 0; Sfx.play('bite'); }
-  else if (p.state === 'bite' && p.t > 1.8) { manualCatch(false); }
+  else if (p.state === 'bite' && p.t > 1.8) { if (Dungeon.run) Dungeon.missed(); else manualCatch(false); }
   else if (p.state === 'reel' && p.t > 0.5) { p.state = 'idle'; p.t = 0; if (p.recast) { p.recast = false; p.state = 'cast'; Sfx.play('cast'); } }
 }
 
@@ -281,7 +282,7 @@ canvas.addEventListener('pointerdown', e => {
   if (fx.rare) { if (fx.rare.t > 0.8) fx.rare = null; return; }
   const w = toWorld(e.clientX, e.clientY);
   // Fischer/Schilder anklicken -> Fischer-Menü
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 6 && !Dungeon.run; i++) {
     const p = fisherPos(i);
     if (Math.abs(w.x - p.x) < 50 && w.y < p.y + 10 && w.y > p.y - 110) {
       if (VISIT) return;
@@ -300,7 +301,7 @@ window.addEventListener('keydown', e => {
 });
 
 function switchArea(a) {
-  if (a < 0 || a >= S.unlockedAreas || a === S.currentArea) return;
+  if (a < 0 || a >= S.unlockedAreas || a === S.currentArea || Dungeon.run) return;
   S.currentArea = a; player.state = 'idle'; player.t = 0;
   fx.flights = []; fx.texts = []; fx.particles = [];
   bgKey = ''; UI.refreshAll();
@@ -394,22 +395,22 @@ function playerTip(ps, pt, t) {
 
 function render() {
   ensureBackground();
-  const a = viewArea(), A = AREAS[a], theme = A.theme;
+  const a = viewArea(), A = AREAS[a], DG = Dungeon.run, theme = DG ? 'deep' : A.theme;
   const V = VISIT;
   const FL = V ? ((V.p.world && V.p.world.fishers && V.p.world.fishers[a]) || []).map(f => f ? { hired: true, gear: gearFromSnap(f.g), enchant: f.e >= 0 ? { r: f.e } : null } : { hired: false }) : S.fishers[a];
-  OL = theme === 'moon' ? '#120e2a' : theme === 'volcano' ? '#1a0a08' : theme === 'crystal' ? '#100c26' : theme === 'sky' ? '#2a3050' : theme === 'swamp' ? '#141c10' : theme === 'void' ? '#06040e' : theme === 'desert' ? '#3a2410' : '#2b1d12';
+  OL = theme === 'moon' ? '#120e2a' : theme === 'volcano' ? '#1a0a08' : theme === 'crystal' ? '#100c26' : theme === 'sky' ? '#2a3050' : theme === 'swamp' ? '#141c10' : theme === 'void' ? '#06040e' : theme === 'desert' ? '#3a2410' : theme === 'deep' ? '#020814' : '#2b1d12';
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   let sx = 0, sy = 0;
   if (fx.shake > 0) { sx = (Math.random() - 0.5) * fx.shake * view.dpr; sy = (Math.random() - 0.5) * fx.shake * view.dpr; }
   ctx.drawImage(bgCanvas, sx, sy);
   ctx.setTransform(view.dpr * view.s, 0, 0, view.dpr * view.s, view.offX * view.dpr + sx, view.offY * view.dpr + sy);
   renderWater(ctx, theme, gameTime);
-  Boss.draw(ctx, gameTime);
+  if (!DG) Boss.draw(ctx, gameTime);
 
   const t = gameTime;
   const ents = [];
   // Fischer
-  for (let i = 0; i < 6; i++) { const fsr = FL[i] || { hired: false };
+  for (let i = 0; i < 6 && !DG; i++) { const fsr = FL[i] || { hired: false };
     const p = fisherPos(i);
     if (fsr.hired && !V && fisherAway(S, a, i)) { const X = S.exped.find(e => e.a === a && e.i === i); ents.push({ y: p.y, draw: () => drawSign(ctx, p.x, p.y, 'Expedition', X.end > Date.now() ? fmtDur((X.end - Date.now()) / 1000) : 'Zurück!', X.end <= Date.now(), t) }); continue; }
     if (fsr.hired) {
@@ -465,8 +466,9 @@ function render() {
   } });
   if (!V) (S.petsOn || []).forEach((id, k) => { const P = PET_POS[k] || PET_POS[0]; ents.push({ y: PLAYER_POS.y + P[1], draw: () => Features.drawPet(ctx, PLAYER_POS.x + P[0], PLAYER_POS.y + P[1], t + k * 1.3, id, P[2]) }); });
   ents.sort((x, y) => x.y - y.y).forEach(e => e.draw());
+  if (DG) Dungeon.draw(ctx, t);
   if (!V) Abil.draw(ctx, t);
-  Features.drawSky(ctx, t);
+  if (!DG) Features.drawSky(ctx, t);
 
   // fliegende Fische
   fx.flights.forEach(fl => {
@@ -554,4 +556,5 @@ function frame(now) {
   Features.init();
   Abil.init();
   Upd.init();
+  Dungeon.init();
 })();

@@ -139,6 +139,7 @@ const Boss = {
         else if (Math.random() < 0.25) items[eventDice(S)] = 1;
       }
       if (coins) earn(S, coins);
+      if (killed) dgAddKeys(S, c.mega ? 2 : 1);
       for (const k in items) addItem(S, k, items[k]);
       S.bossLog.unshift({ id, name: c.name, mega: c.mega, killed, d: M.d, rank, n: st.n, cr, t: c.start });
       S.bossLog = S.bossLog.slice(0, 15);

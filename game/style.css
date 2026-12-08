@@ -1259,3 +1259,44 @@ body.rare-active #abil-bar, body.visiting #abil-bar { opacity: 0; pointer-events
 .area-node.theme-desert, .area-thumb.theme-desert, #side-btns .sq-btn.tele.theme-desert { --acc: #ffc85a; }
 .area-node.theme-swamp, .area-thumb.theme-swamp, #side-btns .sq-btn.tele.theme-swamp { --acc: #a8e87a; }
 .area-node.theme-void, .area-thumb.theme-void, #side-btns .sq-btn.tele.theme-void { --acc: #ff9af8; }
+
+/* ===== v3.8: Dungeon „Die Tiefe“ ===== */
+body.in-dungeon #boss-hud, body.in-dungeon #weather-chip, body.in-dungeon #visit-bar { display: none !important; }
+#dg-hud { position: absolute; left: 50%; top: 5.2rem; transform: translateX(-50%); width: 46rem; max-width: 92vw; pointer-events: auto; }
+#dg-hud.full { top: 0; left: 0; transform: none; width: 100%; max-width: none; height: 100%; }
+#dg-hud.full .dg-top, #dg-hud.full .dg-row { width: 46rem; max-width: 92vw; margin-left: auto; margin-right: auto; }
+#dg-hud.full .dg-top { margin-top: 5.2rem; }
+.dg-top { display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.9rem; background: linear-gradient(90deg, rgba(4,16,40,0.92), rgba(10,30,70,0.88)); border-left: 0.3rem solid #5ac8ff; box-shadow: 0 0.3rem 1.2rem rgba(0,0,0,0.45); }
+.dg-floor { display: flex; flex-direction: column; min-width: 6rem; } .dg-floor small { font-size: 0.7rem; color: #7ad8ff; text-transform: uppercase; letter-spacing: 0.08em; } .dg-floor b { font-size: 1.5rem; line-height: 1; color: #fff; }
+.dg-mid { flex: 1; min-width: 0; } .dg-obj { font-size: 0.85rem; color: #c8e8ff; margin-bottom: 0.25rem; } .dg-obj b { color: #fff; }
+.dg-boss { color: #ff5a7a !important; } .dg-shield { color: #a8e8ff !important; animation: potGlow 1s infinite; }
+.dg-bar { height: 1rem; } .dg-bar > div { background: linear-gradient(90deg, #3aa8ff, #7affe8) !important; } .dg-bar.hp > div { background: linear-gradient(90deg, #ff3a5a, #ff8a6a) !important; }
+.dg-time { font-size: 1.8rem; font-weight: 900; color: #fff; min-width: 3.6rem; text-align: right; } .dg-time.low { color: #ff5a7a; animation: potGlow 0.6s infinite; }
+.dg-row { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.35rem; padding: 0.35rem 0.6rem; background: rgba(4,16,40,0.8); }
+.dg-hearts { display: flex; gap: 0.15rem; } .dg-heart { width: 1.5rem; height: 1.5rem; opacity: 0.25; filter: grayscale(1); } .dg-heart svg { width: 100%; height: 100%; } .dg-heart.on { opacity: 1; filter: none; color: #ff5a7a; } .dg-heart.on svg { color: #ff5a7a; }
+.dg-rels { flex: 1; display: flex; gap: 0.25rem; flex-wrap: wrap; } .dg-rel { position: relative; width: 1.7rem; height: 1.7rem; padding: 0.15rem; background: rgba(0,0,0,0.4); border-bottom: 0.15rem solid var(--rc, #ff5a3a); } .dg-rel svg { width: 100%; height: 100%; } .dg-rel b { position: absolute; right: -0.2rem; top: -0.4rem; font-size: 0.7rem; color: #fff; text-shadow: 0 0 0.2rem #000; } .dg-rel.curse { --rc: #a83aff; color: #c87aff; }
+.dg-loot { display: flex; gap: 0.6rem; font-size: 0.85rem; font-weight: 800; } .dg-loot span { display: flex; align-items: center; gap: 0.2rem; } .dg-loot svg { width: 1rem; height: 1rem; }
+.dg-choice { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,6,20,0.55); }
+.dg-ch-box { width: 44rem; max-width: 92vw; padding: 1.2rem 1.4rem; background: linear-gradient(180deg, rgba(8,26,60,0.97), rgba(4,12,32,0.97)); border-top: 0.3rem solid #5ac8ff; box-shadow: 0 0 2.5rem rgba(0,0,0,0.6); text-align: center; animation: abPop .35s cubic-bezier(.2,1.5,.4,1); }
+.dg-ch-t { font-size: 1.5rem; font-weight: 900; color: #7ae8ff; } .dg-ch-t.curse { color: #c87aff; } .dg-ch-s { color: #c8d8f0; margin: 0.25rem 0 0.9rem; font-size: 0.9rem; } .dg-best { color: #ffd23a; }
+.dg-cards { display: flex; gap: 0.7rem; justify-content: center; margin-bottom: 0.8rem; }
+.dg-card { flex: 1; max-width: 13rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.9rem 0.7rem; background: rgba(255,255,255,0.05); border: 0.15rem solid color-mix(in srgb, var(--rc, #5ac8ff) 60%, transparent); border-radius: var(--r, 0.4rem); color: #fff; font: inherit; cursor: pointer; transition: transform .12s, background .12s; }
+.dg-card:hover { transform: translateY(-0.2rem); background: color-mix(in srgb, var(--rc, #5ac8ff) 18%, transparent); }
+.dg-card b { font-size: 1rem; } .dg-card span { font-size: 0.8rem; color: #c8d8f0; } .dg-card img { width: 3.4rem; height: 3.4rem; }
+.dg-card.taken { opacity: 0.35; pointer-events: none; } .dg-card.curse { --rc: #a83aff; cursor: default; } .dg-plus { color: #ffd23a !important; font-weight: 800; }
+.dg-ic { display: inline-block; width: 2rem; height: 2rem; } .dg-ic.big { width: 3rem; height: 3rem; } .dg-ic svg { width: 100%; height: 100%; }
+.dg-lootbig { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.1rem; margin-bottom: 1rem; font-weight: 800; } .dg-lootbig span { display: flex; align-items: center; gap: 0.3rem; } .dg-lootbig svg, .dg-lootbig img { width: 1.4rem; height: 1.4rem; }
+.dg-ch-box .btnrow { justify-content: center; gap: 0.7rem; }
+/* Fenster */
+.dg-head { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 0.8rem; }
+.dg-stat { display: flex; flex-direction: column; align-items: center; padding: 0.6rem; background: linear-gradient(180deg, rgba(20,60,120,0.4), rgba(0,0,0,0.3)); border-bottom: 0.2rem solid #5ac8ff; }
+.dg-stat i { width: 1.8rem; height: 1.8rem; } .dg-stat i svg { width: 100%; height: 100%; } .dg-stat b { font-size: 1.4rem; } .dg-stat span { font-size: 0.72rem; color: #a8c8e8; }
+.dg-start { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 1.1rem; margin-bottom: 0.8rem; background: radial-gradient(ellipse at 50% 0%, rgba(40,120,220,0.35), rgba(0,0,0,0.3) 70%); text-align: center; }
+.dg-start-t { font-size: 1.3rem; font-weight: 900; color: #7ae8ff; } .dg-start .btn svg { width: 1.2rem; height: 1.2rem; vertical-align: -0.2rem; }
+.dg-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+.dg-rule { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0.6rem; background: rgba(0,0,0,0.3); } .dg-rule i { width: 1.8rem; height: 1.8rem; flex: none; } .dg-rule i svg { width: 100%; height: 100%; } .dg-rule b { display: block; font-size: 0.9rem; } .dg-rule span { font-size: 0.78rem; color: #c8d0e0; }
+.lb-val svg { width: 1rem; height: 1rem; vertical-align: -0.15rem; }
+/* In der Tiefe: Meldungen unter die Dungeon-Anzeige schieben, Beute-Text hell */
+body.in-dungeon #toasts { top: 6rem; left: auto; right: 1rem; transform: none; align-items: flex-end; max-width: 24rem; }
+.dg-lootbig, .dg-lootbig span { color: #ffffff; }
+.dg-lootbig span svg { color: inherit; }

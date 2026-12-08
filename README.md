@@ -26,7 +26,7 @@ Spielstand: automatisch alle 10 s (localStorage im App-Datenordner)
    {
      "rules": {
        "players":   { ".read": true, "$id": { ".write": true },
-                      ".indexOn": ["nameLower", "coinsEarned", "totalCaught"] },
+                      ".indexOn": ["nameLower", "coinsEarned", "totalCaught", "depth"] },
        "at_events": { ".read": true, "$week": { "$id": { ".write": true } } },
        "at_season": { ".read": true, "$week": { "$id": { ".write": true } } },
        "at_feed":   { ".read": true, "$key":  { ".write": true } },

@@ -275,6 +275,30 @@ const Props = {
     ctx.save(); ctx.shadowColor = '#ff6a1a'; ctx.shadowBlur = 8; ctx.fillStyle = '#ff8a2a';
     [[-3, -30], [4, -58], [-14, -88], [18, -100]].forEach(([dx, dy]) => { circ(ctx, x + dx * s, y + dy * s, 2.4 * s); ctx.fill(); }); ctx.restore();
   },
+  // ---- v3.8: Die Tiefe ----
+  kelp(ctx, x, y, s) {
+    ctx.lineCap = 'round';
+    [[-12, 110, '#1a6a4a'], [0, 150, '#2a8a5a'], [12, 96, '#1a5a3a']].forEach(([dx, h, c], k) => {
+      ctx.beginPath(); ctx.moveTo(x + dx * s, y);
+      for (let q = 1; q <= 6; q++) ctx.quadraticCurveTo(x + (dx + (q % 2 ? 14 : -14)) * s, y - (q - 0.5) * h / 6 * s, x + dx * s, y - q * h / 6 * s);
+      ctx.strokeStyle = OL; ctx.lineWidth = 10 * s; ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 6 * s; ctx.stroke();
+    });
+  },
+  wreck(ctx, x, y, s) {
+    shadow(ctx, x, y + 4, 110 * s, 18 * s);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.12);
+    ctx.beginPath(); ctx.moveTo(-110 * s, -20 * s); ctx.quadraticCurveTo(-90 * s, 14 * s, -20 * s, 16 * s); ctx.lineTo(80 * s, 10 * s); ctx.lineTo(112 * s, -36 * s); ctx.lineTo(60 * s, -26 * s); ctx.lineTo(40 * s, -40 * s); ctx.lineTo(10 * s, -24 * s); ctx.lineTo(-60 * s, -30 * s); ctx.closePath(); fs(ctx, '#3a2a22');
+    ctx.strokeStyle = '#5a4434'; ctx.lineWidth = 3; for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(k * 26 * s, -26 * s); ctx.lineTo(k * 26 * s + 6 * s, 12 * s); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-10 * s, -24 * s); ctx.lineTo(-24 * s, -120 * s); ctx.lineWidth = 9 * s; ctx.strokeStyle = OL; ctx.stroke(); ctx.lineWidth = 5 * s; ctx.strokeStyle = '#5a4434'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-22 * s, -110 * s); ctx.lineTo(16 * s, -96 * s); ctx.lineTo(-18 * s, -70 * s); ctx.closePath(); ctx.fillStyle = 'rgba(200,190,160,0.5)'; ctx.fill();
+    ctx.fillStyle = '#ffd23a'; ctx.globalAlpha = 0.8; circ(ctx, 30 * s, -6 * s, 4 * s); ctx.fill(); circ(ctx, 44 * s, -2 * s, 3 * s); ctx.fill();
+    ctx.restore();
+  },
+  coral(ctx, x, y, s, c) {
+    c = c || '#ff6a9a'; shadow(ctx, x, y + 2, 30 * s, 8 * s); ctx.lineCap = 'round';
+    const br = (x0, y0, a, l, d) => { if (d > 3) return; const x1 = x0 + Math.cos(a) * l, y1 = y0 + Math.sin(a) * l; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.strokeStyle = OL; ctx.lineWidth = (12 - d * 2.5) * s + 3; ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = (12 - d * 2.5) * s; ctx.stroke(); br(x1, y1, a - 0.5, l * 0.72, d + 1); br(x1, y1, a + 0.45, l * 0.7, d + 1); };
+    br(x, y, -Math.PI / 2, 34 * s, 0);
+  },
   // ---- v3.6: Kristallgrotte ----
   stalagmite(ctx, x, y, s, c) {
     c = c || '#5a5680'; shadow(ctx, x, y + 2, 30 * s, 9 * s);
@@ -459,11 +483,17 @@ LAYOUTS.void = [
   ['crystal', 340, 470, 0.8, '#8a5aff'], ['crystal', 1340, 470, 0.8, '#ff7af0'], ['crystal', 1170, 850, 0.7, '#7ae8ff'],
   ['lantern', 1080, 760, 1], ['lantern', 560, 250, 0.9], ['glowshroom', 500, 790, 0.9],
 ];
-const MARGIN_PROPS = { desert: ['cactus', 'palm', 'sandruin'], swamp: ['cypress', 'reeds', 'deadtree'], void: ['shard', 'obelisk', 'shard'], forest: ['bush', 'tree', 'rock'], mountain: ['pine', 'rock', 'pine'], lagoon: ['palm', 'shell', 'starfish'], moon: ['crystal', 'glowshroom', 'deadtree'], volcano: ['charred', 'lavarock', 'obsidian'], crystal: ['stalagmite', 'crystal', 'geode'], sky: ['cloud', 'goldtree', 'cloud'] };
+LAYOUTS.deep = [
+  ['wreck', 1290, 230, 1], ['kelp', 140, 330, 1.2], ['kelp', 1500, 350, 1.1], ['kelp', 100, 760, 1], ['kelp', 1540, 780, 1], ['kelp', 620, 130, 0.8], ['kelp', 1050, 125, 0.75],
+  ['coral', 300, 230, 1.1, '#ff6a9a'], ['coral', 330, 480, 0.9, '#7affe8'], ['coral', 1350, 480, 0.9, '#c87aff'], ['coral', 1200, 860, 0.9, '#ffb84a'], ['coral', 460, 860, 0.8, '#ff6a9a'],
+  ['glowshroom', 520, 790, 1], ['glowshroom', 1110, 810, 1], ['crystal', 240, 860, 0.8, '#5ac8ff'], ['crystal', 1450, 620, 0.8, '#7affe8'],
+  ['shell', 560, 250, 1], ['starfish', 1080, 760, 1, '#ffb84a'], ['rock', 200, 560, 0.9, '#1e3a5a'], ['rock', 1420, 540, 0.8, '#1e3a5a'],
+];
+const MARGIN_PROPS = { deep: ['kelp', 'coral', 'kelp'], desert: ['cactus', 'palm', 'sandruin'], swamp: ['cypress', 'reeds', 'deadtree'], void: ['shard', 'obelisk', 'shard'], forest: ['bush', 'tree', 'rock'], mountain: ['pine', 'rock', 'pine'], lagoon: ['palm', 'shell', 'starfish'], moon: ['crystal', 'glowshroom', 'deadtree'], volcano: ['charred', 'lavarock', 'obsidian'], crystal: ['stalagmite', 'crystal', 'geode'], sky: ['cloud', 'goldtree', 'cloud'] };
 
 // ---------------- Hintergrund rendern ----------------
 function renderBackground(ctx, theme, view) {
-  const T = THEMES[theme]; OL = theme === 'moon' ? '#120e2a' : theme === 'volcano' ? '#1a0a08' : theme === 'crystal' ? '#100c26' : theme === 'sky' ? '#2a3050' : theme === 'swamp' ? '#141c10' : theme === 'void' ? '#06040e' : theme === 'desert' ? '#3a2410' : '#2b1d12';
+  const T = THEMES[theme]; OL = theme === 'moon' ? '#120e2a' : theme === 'volcano' ? '#1a0a08' : theme === 'crystal' ? '#100c26' : theme === 'sky' ? '#2a3050' : theme === 'swamp' ? '#141c10' : theme === 'void' ? '#06040e' : theme === 'desert' ? '#3a2410' : theme === 'deep' ? '#020814' : '#2b1d12';
   const r = rng(theme.length * 999 + 7);
   const x0 = view.vx0 - 20, x1 = view.vx1 + 20, y0 = view.vy0 - 20, y1 = view.vy1 + 20;
   ctx.fillStyle = T.grass; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
@@ -524,7 +554,7 @@ function renderBackground(ctx, theme, view) {
     ctx.fillStyle = T.dirtDark; ell(ctx, x, y, 3 + rb() * 5, 2 + rb() * 3); ctx.fill();
   }
   // Blumen
-  const fl = theme === 'desert' ? ['#ff7a9a', '#ffd23a'] : theme === 'swamp' ? ['#d8c8ff', '#a8ff7a'] : theme === 'void' ? ['#ff7af0', '#7ae8ff'] : theme === 'moon' ? ['#a8f0ff', '#ff9ae8'] : theme === 'volcano' ? ['#ff6a1a', '#ffd23a'] : theme === 'lagoon' ? ['#ff6aa8', '#fff'] : theme === 'crystal' ? ['#c87aff', '#5ae8ff', '#ff7af0'] : theme === 'sky' ? ['#ffd23a', '#ff9ac8', '#8ad4ff'] : ['#ffffff', '#ffd84a', '#ff8ac8'];
+  const fl = theme === 'deep' ? ['#7affe8', '#c87aff'] : theme === 'desert' ? ['#ff7a9a', '#ffd23a'] : theme === 'swamp' ? ['#d8c8ff', '#a8ff7a'] : theme === 'void' ? ['#ff7af0', '#7ae8ff'] : theme === 'moon' ? ['#a8f0ff', '#ff9ae8'] : theme === 'volcano' ? ['#ff6a1a', '#ffd23a'] : theme === 'lagoon' ? ['#ff6aa8', '#fff'] : theme === 'crystal' ? ['#c87aff', '#5ae8ff', '#ff7af0'] : theme === 'sky' ? ['#ffd23a', '#ff9ac8', '#8ad4ff'] : ['#ffffff', '#ffd84a', '#ff8ac8'];
   for (let i = 0; i < 40; i++) {
     const x = x0 + rb() * (x1 - x0), y = y0 + rb() * (y1 - y0);
     if (ctx.isPointInPath(PATH_CLEARING, x, y)) continue;
@@ -532,7 +562,7 @@ function renderBackground(ctx, theme, view) {
   }
   // Ufer-Rand (Steine)
   ctx.fillStyle = shade(T.dirtDark, -0.05); ctx.fill(PATH_RIM);
-  const stoneC = theme === 'desert' ? '#d8b070' : theme === 'swamp' ? '#5a5a4a' : theme === 'void' ? '#3a2c66' : theme === 'moon' ? '#6a6aa8' : theme === 'volcano' ? '#3e3434' : theme === 'lagoon' ? '#e8d8b0' : theme === 'crystal' ? '#6a5aa8' : theme === 'sky' ? '#f4f0e4' : '#9a9a9a';
+  const stoneC = theme === 'deep' ? '#1e3a5a' : theme === 'desert' ? '#d8b070' : theme === 'swamp' ? '#5a5a4a' : theme === 'void' ? '#3a2c66' : theme === 'moon' ? '#6a6aa8' : theme === 'volcano' ? '#3e3434' : theme === 'lagoon' ? '#e8d8b0' : theme === 'crystal' ? '#6a5aa8' : theme === 'sky' ? '#f4f0e4' : '#9a9a9a';
   for (let i = 0; i < 46; i++) {
     const t = i / 46 * Math.PI * 2, k = 1 + 0.045 * Math.sin(3 * t + 1) + 0.03 * Math.sin(5 * t + 2) + 0.02 * Math.sin(8 * t);
     const x = POND.x + Math.cos(t) * POND.rx * k * 1.035, y = POND.y + Math.sin(t) * POND.ry * k * 1.035;
@@ -615,6 +645,17 @@ function renderWater(ctx, theme, t) {
       ctx.beginPath(); ctx.moveTo(x, y - 16 + bob); ctx.lineTo(x + 9, y + bob); ctx.lineTo(x, y + 8 + bob); ctx.lineTo(x - 9, y + bob); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.globalAlpha = 0.3; ctx.strokeStyle = c; ctx.lineWidth = 2; ell(ctx, x, y + 10, 14 + Math.sin(t * 2 + i) * 3, 4); ctx.stroke(); ctx.globalAlpha = 1;
     });
+  } else if (theme === 'deep') {
+    // Lichtkegel von oben, Plankton und aufsteigende Blasen
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4; i++) { const x = POND.x - 240 + i * 160 + Math.sin(t * 0.3 + i) * 30; ctx.globalAlpha = 0.06 + 0.03 * Math.sin(t * 0.7 + i * 2); ctx.fillStyle = '#7ad8ff';
+      ctx.beginPath(); ctx.moveTo(x - 16, POND.y - POND.ry); ctx.lineTo(x + 16, POND.y - POND.ry); ctx.lineTo(x + 80, POND.y + POND.ry); ctx.lineTo(x - 40, POND.y + POND.ry); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    for (let i = 0; i < 30; i++) { const r = rng(i * 41 + 7); ctx.globalAlpha = 0.3 + 0.4 * Math.sin(t * 1.5 + i); ctx.fillStyle = i % 3 ? '#7affe8' : '#c8a8ff';
+      circ(ctx, POND.x + (r() - 0.5) * POND.rx * 1.7 + Math.sin(t * 0.5 + i) * 6, POND.y + (r() - 0.5) * POND.ry * 1.6, 1 + r() * 1.6); ctx.fill(); }
+    for (let i = 0; i < 12; i++) { const r = rng(i * 13 + 99), per = 2.5 + r() * 2, ph = ((t + r() * per) % per) / per;
+      ctx.globalAlpha = 0.6 * (1 - ph); ctx.strokeStyle = '#c8f0ff'; ctx.lineWidth = 2; circ(ctx, POND.x + (r() - 0.5) * POND.rx * 1.4, POND.y + POND.ry * 0.6 - ph * POND.ry * 1.4, 2 + r() * 4); ctx.stroke(); }
+    ctx.globalAlpha = 1;
   } else if (theme === 'desert') {
     // Oase: Seerosen mit Lotusblüten und Sonnenglitzern
     [[610, 330, 1], [1000, 460, 0.85], [960, 300, 0.7], [690, 500, 0.75]].forEach(([x, y, s], i) => {

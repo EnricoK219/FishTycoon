@@ -1003,6 +1003,8 @@ const THEMES = {
               water1: '#5a8a4a', water2: '#24402a', waterEdge: '#a8d88a', wave: '#c8f0a8' },
   void:     { grass: '#15102c', grass2: '#1b1536', grassDark: '#2c2254', dirt: '#2a2448', dirtDark: '#1e1a38',
               water1: '#6a3aff', water2: '#140a40', waterEdge: '#e0c8ff', wave: '#ffb8f8' },
+  deep:     { grass: '#0c1e34', grass2: '#0f2440', grassDark: '#18385a', dirt: '#1a3450', dirtDark: '#12263c',
+              water1: '#1a5aa8', water2: '#030c24', waterEdge: '#5ac8ff', wave: '#7ae8ff' },
   sky:      { grass: '#eef6ff', grass2: '#e2eefc', grassDark: '#c4d8f0', dirt: '#f4e2a8', dirtDark: '#dcc488',
               water1: '#8ad4ff', water2: '#4a8ae8', waterEdge: '#ffffff', wave: '#fff3b0' },
 };
@@ -1345,4 +1347,78 @@ ACHIEVEMENTS.push(
   A_('a9', 'Im Nebel verloren', 'Schalte das Nebelmoor frei', 9, s => s.unlockedAreas, 5e16, { dice_sky: 1 }),
   A_('a10', 'Am Rand der Welt', 'Schalte den Weltenrand frei', 10, s => s.unlockedAreas, 5e17, { dice_infinity: 1 }),
   A_('prest2', 'Meister der Welten', 'Erreiche Prestige 2', 2, s => s.prestige || 0, 1e6, { pot_mega: 10, dice_sky: 1 }),
+);
+
+// ============================================================
+//  v3.8: Dungeon „Die Tiefe“ – Tauchgang Etage für Etage
+// ============================================================
+// 20 Tiefsee-Fische: gibt es NUR im Dungeon (eigener Tiefsee-Index)
+const DEEP_FISH = [
+  F('dg_laterne',   'Laternenfisch',        0, 1, 'normal', '#1a3a6a', '#5a8ac8', '#aaffff', 'spots'),
+  F('dg_grundel',   'Tiefseegrundel',       0, 1, 'round',  '#2a3a5a', '#7a8aa8', '#5ae8ff', 'none'),
+  F('dg_beil',      'Beilfisch',            1, 1, 'round',  '#8a9ab8', '#e8f0ff', '#7affe8', 'gradient'),
+  F('dg_viper',     'Vipernfisch',          1, 1, 'eel',    '#0a1a3a', '#3a5a8a', '#ffe07a', 'spots'),
+  F('dg_angler',    'Anglerfisch',          2, 1, 'puffer', '#2a1a2a', '#5a3a4a', '#fff07a', 'spots'),
+  F('dg_glaskopf',  'Glaskopf-Fisch',       2, 1, 'normal', '#3a5a6a', '#c8f8ff', '#5affb0', 'gradient'),
+  F('dg_pelikanaal','Pelikanaal',           3, 1, 'eel',    '#1a1a2a', '#4a4a6a', '#ff5ab8', 'none'),
+  F('dg_quaste',    'Quastenflosser',       3, 1, 'long',   '#2a3a5a', '#6a8ab8', '#c8e8ff', 'spots'),
+  F('dg_drache',    'Tiefseedrache',        4, 1, 'eel',    '#0a0a1a', '#3a2a5a', '#ff7af0', 'gradient'),
+  F('dg_schlinger', 'Schwarzer Schlinger',  4, 1, 'round',  '#0a0a12', '#2a2a3a', '#7ae8ff', 'none'),
+  F('dg_geisterhai','Gespensterhai',        5, 1, 'shark',  '#a8b8c8', '#f0f8ff', '#7ac8ff', 'gradient'),
+  F('dg_vampir',    'Vampirkalmar',         5, 1, 'ray',    '#5a0a2a', '#a82a4a', '#ff9ac8', 'spots'),
+  F('dg_kobold',    'Koboldhai',            6, 1, 'shark',  '#c88a9a', '#f8d8e0', '#ff5a7a', 'none'),
+  F('dg_kalmar',    'Riesenkalmar',         7, 1, 'eel',    '#a82a2a', '#ff8a6a', '#ffe07a', 'spots'),
+  F('dg_qualle',    'Abyss-Qualle',         7, 1, 'puffer', '#5a3aff', '#c8a8ff', '#7affff', 'gradient'),
+  F('dg_koenig',    'Tiefseekönig',         8, 1, 'koi',    '#1a2a5a', '#5ac8ff', '#ffd23a', 'scales'),
+  F('dg_grabenwal', 'Grabenwal',            8, 1, 'shark',  '#0a1a3a', '#2a5a8a', '#7affe8', 'stripes'),
+  F('dg_marianen',  'Marianen-Leviathan',   9, 1, 'sword',  '#0a0a2a', '#3a3a8a', '#ff7af0', 'scales'),
+  F('dg_urtiefe',   'Herz der Urtiefe',    10, 1, 'puffer', '#000814', '#1a3aff', '#7affff', 'gradient'),
+  F('dg_waechter',  'Wächter des Abgrunds', 11, 1, 'sword', '#05050a', '#5a1aff', '#ffffff', 'gradient'),
+];
+DEEP_FISH.forEach((f, i) => { f.area = 0; f.idx = i; f.deep = true; });
+const DEEP = {}; DEEP_FISH.forEach(f => DEEP[f.id] = f);
+const DG_DAILY_KEYS = 3, DG_HEARTS = 3, DG_KEY_PRICE = 30;
+// Relikte: gelten nur für den laufenden Tauchgang (1 aus 3 nach jeder geschafften Etage)
+const DG_RELICS = [
+  { id: 'zeit',     name: 'Zeitblase',      icon: 'clock',   color: '#7ad8ff', text: '+10 Sek. pro Etage' },
+  { id: 'zahn',     name: 'Haifischzahn',   icon: 'swords',  color: '#ff6a7a', text: '+50% Schaden an Wächtern & Bossen' },
+  { id: 'perlen',   name: 'Perlenbeutel',   icon: 'gem',     color: '#e8f0ff', text: '+40% Tiefseeperlen' },
+  { id: 'haken',    name: 'Doppelhaken',    icon: 'fish',    color: '#5ac8ff', text: '30% Chance: ein Fang zählt doppelt' },
+  { id: 'herz',     name: 'Herzmuschel',    icon: 'heart',   color: '#ff7a9a', text: '+1 Leben (auch maximal)', instant: true },
+  { id: 'koeder',   name: 'Leuchtköder',    icon: 'sparkle', color: '#fff07a', text: '−35% Wartezeit auf den Biss' },
+  { id: 'hand',     name: 'Ruhige Hände',   icon: 'target',  color: '#6aff7a', text: '+0,2 Sek. Perfekt-Fenster' },
+  { id: 'gold',     name: 'Goldader',       icon: 'coin',    color: '#ffd23a', text: '+60% Coins aus dem Tauchgang' },
+  { id: 'stern',    name: 'Seestern',       icon: 'star',    color: '#ffb84a', text: 'Jeder 5. perfekte Fang heilt 1 Leben' },
+  { id: 'kompass',  name: 'Tiefenkompass',  icon: 'compass', color: '#c87aff', text: 'Seltene Tiefsee-Fische doppelt so häufig' },
+  { id: 'flut',     name: 'Sturmflut',      icon: 'w_storm', color: '#3aa8ff', text: 'Spezialfähigkeiten laden im Tauchgang doppelt so schnell' },
+  { id: 'karte',    name: 'Schatzkarte',    icon: 'scroll',  color: '#e8b06a', text: 'Schatz-Etagen: 2 Belohnungen statt 1' },
+  { id: 'panzer',   name: 'Panzerschale',   icon: 'anchor',  color: '#a8c8e8', text: 'Die nächste verpasste Etage kostet kein Leben' },
+  { id: 'rausch',   name: 'Tiefenrausch',   icon: 'flame',   color: '#ff8a3a', text: 'Fang-Etagen: jeder Fang +1, aber −5 Sek.' },
+];
+const DG_REL = {}; DG_RELICS.forEach(r => DG_REL[r.id] = r);
+// Flüche: freiwillig annehmen → mehr Beute (bis zum Ende des Tauchgangs)
+const DG_CURSES = [
+  { id: 'trueb',  name: 'Trübes Wasser',      text: 'Wartezeit auf den Biss +40%',    loot: 0.5 },
+  { id: 'druck',  name: 'Zeitdruck',          text: 'Jede Etage 8 Sek. kürzer',       loot: 0.5 },
+  { id: 'fragil', name: 'Zerbrechlich',       text: '1 Leben weniger (auch maximal)', loot: 0.7 },
+  { id: 'panzer', name: 'Gepanzerte Wächter', text: 'Wächter & Bosse +40% Leben',     loot: 0.5 },
+];
+// Perlen-Shop: dauerhafte Dungeon-Upgrades
+const DG_SHOP = [
+  { id: 'herz',   name: 'Kiemenlunge',     icon: 'heart',   desc: '+1 Leben pro Tauchgang',             max: 3,  cost: l => [40, 140, 420][l] },
+  { id: 'start',  name: 'Glücksmuschel',   icon: 'sparkle', desc: 'Starte mit einem zufälligen Relikt',  max: 2,  cost: l => [80, 300][l] },
+  { id: 'anzug',  name: 'Druckanzug',      icon: 'clock',   desc: '+3 Sek. pro Etage',                   max: 5,  cost: l => Math.round(25 * Math.pow(1.7, l)) },
+  { id: 'perle',  name: 'Perlentaucher',   icon: 'gem',     desc: '+10% Tiefseeperlen',                  max: 10, cost: l => Math.round(30 * Math.pow(1.45, l)) },
+  { id: 'bund',   name: 'Schlüsselbund',   icon: 'anchor',  desc: '+1 Gratis-Schlüssel pro Tag',         max: 3,  cost: l => [90, 240, 600][l] },
+  { id: 'licht',  name: 'Tiefenlicht',     icon: 'compass', desc: 'Seltene Tiefsee-Fische +20%',         max: 5,  cost: l => Math.round(50 * Math.pow(1.6, l)) },
+  { id: 'harpo',  name: 'Tiefsee-Harpune', icon: 'swords',  desc: '+15% Schaden an Wächtern & Bossen',   max: 5,  cost: l => Math.round(45 * Math.pow(1.6, l)) },
+];
+ACHIEVEMENTS.push(
+  A_('dg1',    'Abgetaucht',        'Starte deinen ersten Tauchgang', 1, s => (s.dg && s.dg.runs) || 0, 1e5),
+  A_('dg10',   'Druckausgleich',    'Erreiche Etage 10 in der Tiefe', 10, s => (s.dg && s.dg.best) || 0, 1e8),
+  A_('dg25',   'Tiefseetaucher',    'Erreiche Etage 25 in der Tiefe', 25, s => (s.dg && s.dg.best) || 0, 1e11),
+  A_('dg50',   'Marianengraben',    'Erreiche Etage 50 in der Tiefe', 50, s => (s.dg && s.dg.best) || 0, 1e14),
+  A_('dg100',  'Bodenlos',          'Erreiche Etage 100 in der Tiefe', 100, s => (s.dg && s.dg.best) || 0, 1e17),
+  A_('dgfish', 'Tiefsee-Forscher',  'Entdecke alle 20 Tiefsee-Fische', 20, s => Object.keys((s.dg && s.dg.caught) || {}).length, 1e15),
+  A_('dgruns', 'Stammtaucher',      'Schließe 50 Tauchgänge ab', 50, s => (s.dg && s.dg.runs) || 0, 1e12),
 );

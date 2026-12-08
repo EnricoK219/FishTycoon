@@ -10,7 +10,7 @@ const ONLINE_DEFAULT_URL = 'https://incremental-18b1d-default-rtdb.europe-west1.
 const ONLINE_RULES = `{
   "rules": {
     "players": { ".read": true, "$id": { ".write": true },
-                 ".indexOn": ["nameLower", "coinsEarned", "totalCaught"] },
+                 ".indexOn": ["nameLower", "coinsEarned", "totalCaught", "depth"] },
     "at_events": { ".read": true, "$week": { "$id": { ".write": true } } },
     "at_season": { ".read": true, "$week": { "$id": { ".write": true } } },
     "at_feed":   { ".read": true, "$key":  { ".write": true } },
@@ -43,7 +43,7 @@ const Online = {
     const st = profileStats(S);
     return {
       id: S.playerId, name: S.playerName || 'Angler', nameLower: (S.playerName || 'angler').toLowerCase(),
-      title: S.title || 'anfaenger', updated: Date.now(), look: S.appearance, coinsEarned: st.coinsEarned, totalCaught: st.totalCaught, stats: Object.assign(st, { likes: S.stats.likes, duelsWon: S.stats.duelsWon, tradesDone: S.stats.tradesDone }),
+      title: S.title || 'anfaenger', updated: Date.now(), look: S.appearance, coinsEarned: st.coinsEarned, totalCaught: st.totalCaught, depth: (S.dg && S.dg.best) || 0, stats: Object.assign(st, { likes: S.stats.likes, duelsWon: S.stats.duelsWon, tradesDone: S.stats.tradesDone }),
       prestige: S.prestige || 0, trophies: (S.trophies || []).filter(Boolean), pet: (S.petsOn && S.petsOn[0]) || '', pets: S.petsOn || [], level: anglerLevel(S), crew: S.crew ? { id: S.crew.id, name: S.crew.name, tag: S.crew.tag, icon: S.crew.icon, color: S.crew.color } : null, inv: S.inventory, items: S.items,
       world: {
         area: S.currentArea, unlocked: S.unlockedAreas,

@@ -79,7 +79,7 @@ const UI_GROUPS = {
   market:     { name: 'Markt',        icon: 'market', items: [['market', 'Fischmarkt', 'market'], ['orders', 'Aufträge', 'scroll']] },
   collection: { name: 'Sammlung',     icon: 'book',   items: [['index', 'Index', 'book'], ['trophy', 'Aquarium', 'aqua'], ['ach', 'Erfolge', 'trophy']] },
   quests:     { name: 'Aufgaben',     icon: 'scroll', items: [['quests', 'Aufgaben', 'scroll'], ['login', 'Login-Bonus', 'calendar']] },
-  social:     { name: 'Gemeinschaft', icon: 'users',  items: [['social', 'Gemeinschaft', 'users'], ['leader', 'Rangliste', 'podium'], ['boss', 'Weltboss', 'crystal']] },
+  social:     { name: 'Gemeinschaft', icon: 'users',  items: [['social', 'Gemeinschaft', 'users'], ['leader', 'Rangliste', 'podium'], ['boss', 'Weltboss', 'crystal'], ['dungeon', 'Die Tiefe', 'anchor']] },
 };
 const UI_GROUP_OF = {}; for (const g in UI_GROUPS) UI_GROUPS[g].items.forEach(it => UI_GROUP_OF[it[0]] = g);
 
@@ -138,6 +138,7 @@ const UI = {
   // ---------- Aktionen ----------
   action(act, d) {
     if (act === 'b_buy') { Boss.buy(d.id); this.refreshAll(); return; }
+    if (act.startsWith('d_')) { Dungeon.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('a_')) { Abil.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('f_')) { Features.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('s_')) { Social.action(act.slice(2), d); this.refreshAll(); return; }
@@ -763,7 +764,7 @@ const UI = {
         '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
         '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
         '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
-        '<div class="hint small">Angel Tycoon v3.7 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="hint small">Angel Tycoon v3.8 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },
@@ -1242,7 +1243,7 @@ const UI = {
     const cl = countClaimables(S);
     const fb = Features.badges();
     this._pb = { enchant: S.pendingEnchant ? 1 : 0, ach: cl.ach, index: cl.idx, quests: cl.quests + (this.eventClaimable() ? 1 : 0), social: Social.badgeCount(), prestige: prestigeCheck(S).ok ? 1 : 0,
-      expedition: fb.expedition, login: fb.login, orders: fb.orders, skills: fb.skills, artifacts: Abil.badge() };
+      expedition: fb.expedition, login: fb.login, orders: fb.orders, skills: fb.skills, artifacts: Abil.badge(), dungeon: Dungeon.badge() };
     this.renderPotionHud();
     this.renderProfileCard();
     // kann man in diesem Gebiet etwas kaufen?

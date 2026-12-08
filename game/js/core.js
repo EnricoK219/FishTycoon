@@ -38,7 +38,7 @@ function newState() {
     areaCaught: AREAS.map(() => 0),
     fishers: AREAS.map(() => [0, 1, 2, 3, 4, 5].map(newFisher)),
     upgrades: { luck: 0, speed: 0, double: 0, value: 0, offline: 0, autosell: 0, ultra: 0, variant: 0, manual: 0, perfect: 0, triple: 0, deep: 0, bonus: 0, quest: 0, hire: 0, goldval: 0, items: 0, potion: 0, mats: 0, smith: 0, clone: 0, dice: 0 },
-    exped: [], pets: {}, pet: '', login: { n: 0, last: '', streak: 0 }, trophies: [], xp: 0, skills: {}, market: null, orders: [], dishes: {}, petSlots: 1, petsOn: [], abil: {}, abEq: [], abCd: {}, abBuff: {},
+    exped: [], pets: {}, pet: '', login: { n: 0, last: '', streak: 0 }, trophies: [], xp: 0, skills: {}, market: null, orders: [], dishes: {}, petSlots: 1, petsOn: [], abil: {}, abEq: [], abCd: {}, abBuff: {}, dg: { keys: DG_DAILY_KEYS, keyDay: '', pearls: 0, best: 0, runs: 0, up: {}, caught: {} },
     epochSeen: Date.now(), prestige: 0, crystals: 0, bossUp: {}, bossPend: {}, bossDone: {}, bossLog: [],
     bait: 0, crew: null, crewClaimed: {}, visitLog: {}, guestbook: [], visitors: [], trades: {}, duels: {},
     friends: {}, ev: { id: '', n: {} }, evHist: {}, evClaimed: {}, season: { id: '', c: 0, b: 0, bf: '', bv: 0 }, seasonPaid: '',
@@ -733,6 +733,7 @@ function claimExped(s, k) {
   for (const k2 in fish) { const pk = parseKey(k2); addFish(s, pk.f, fish[k2], pk.v); }
   s.crystals = (s.crystals || 0) + cr; if (cr) s.stats.crystalsTotal += cr;
   s.exped.splice(k, 1); s.stats.expeditions++;
+  const dk = { river: 0, reef: 1, isle: 2 }[X.e] || 0; if (dk && typeof dgAddKeys === 'function') dgAddKeys(s, dk);
   return { coins, items, fish, cr, E };
 }
 // ---------- Begleiter ----------
@@ -807,6 +808,7 @@ function deliverOrder(s, k) {
   s.inventory[o.fish] -= o.n; if (s.inventory[o.fish] <= 0) { delete s.inventory[o.fish]; delete s.locked[o.fish]; }
   earn(s, o.coins); for (const id in o.items) addItem(s, id, o.items[id]);
   s.stats.ordersDone++;
+  if (Math.random() < 0.12 && typeof dgAddKeys === 'function') dgAddKeys(s, 1);
   s.orders[k] = { wait: Date.now() + ORDER_COOLDOWN };
   return o;
 }
@@ -865,7 +867,7 @@ function skillStat(s, stat) { let v = 0; for (const id in (s.skills || {})) { co
 function abilSlots(s) { return ABIL_SLOTS + (((s.skills && s.skills.relic) || 0) >= 3 ? 1 : 0); }
 function abilLvlMult(l) { return 1 + 0.12 * ((l || 1) - 1); }
 function abilMult(s, id) { return abilLvlMult(s.abil[id]) * (1 + skillStat(s, 'abpow')); }        // Stärke (Stufe × Urkraft)
-function abilCd(s, id) { return ABIL[id].cd * 1000 * (1 - Math.min(0.4, skillStat(s, 'abcd'))); }
+function abilCd(s, id) { return ABIL[id].cd * 1000 * (1 - Math.min(0.4, skillStat(s, 'abcd'))) * (typeof Dungeon !== 'undefined' ? Dungeon.cdMult() : 1); }
 function abilDur(s, id) { return (ABIL[id].dur || 0) * 1000 * (1 + skillStat(s, 'abdur')); }
 function abilCount(s, id) { const A = ABIL[id]; return Math.max(1, Math.round((A.n + A.nl * ((s.abil[id] || 1) - 1)) * (1 + skillStat(s, 'abpow')))); }
 function artLuck(s, id) { return ITEMS[id].luck * (1 + skillStat(s, 'artluck')); }

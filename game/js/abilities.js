@@ -176,6 +176,7 @@ const Abil = {
   },
   burstCatch(A, pos, F) {
     if (!S || VISIT) return;
+    if (Dungeon.run) { if (!F) Dungeon.abilityHit(A, abilCount(S, A.id) * (1 + 0.5 * this.crewList().length)); return; }
     const a = S.currentArea, crewN = this.crewList().length, wide = ['wave', 'stars', 'rainbow', 'divine'].includes(A.fx);
     const n = F ? Math.max(1, Math.round(abilCount(S, A.id) * 0.5)) : Math.round(abilCount(S, A.id) * (wide ? 1 + 0.15 * crewN : 1));
     const luck = (F ? fisherLuck(S, a, F.i) : areaLuck(S, a)) * A.luck, to = F ? F.pos : PLAYER_POS, agg = {};
