@@ -68,8 +68,8 @@ const ICONS = {
 
 // Fenster-Gruppen: zusammengehörige Fenster teilen sich eine Navigation oben
 const UI_GROUPS = {
-  fisher:     { name: 'Fischer',      icon: 'person', items: [['fishers', 'Fischer', 'person'], ['enchant', 'Verzaubern', 'dice'], ['expedition', 'Expeditionen', 'compass'], ['pets', 'Begleiter', 'paw']] },
-  upgrade:    { name: 'Upgrades',     icon: 'up',     items: [['upgrades', 'Upgrades', 'up'], ['skills', 'Fähigkeiten', 'skill'], ['artifacts', 'Artefakte', 'relic'], ['prestige', 'Prestige', 'star']] },
+  fisher:     { name: 'Fischer',      icon: 'person', items: [['fishers', 'Fischer', 'person'], ['enchant', 'Verzaubern', 'dice'], ['expedition', 'Expeditionen', 'compass'], ['pets', 'Begleiter', 'paw'], ['artifacts', 'Artefakte', 'relic']] },
+  upgrade:    { name: 'Upgrades',     icon: 'up',     items: [['upgrades', 'Upgrades', 'up'], ['skills', 'Fähigkeiten', 'skill'], ['prestige', 'Prestige', 'star']] },
   inventory:  { name: 'Inventar',     icon: 'bag',    items: [['inventory', 'Fische', 'fishbig'], ['items', 'Items', 'bag'], ['kitchen', 'Küche', 'pot']] },
   market:     { name: 'Markt',        icon: 'market', items: [['market', 'Fischmarkt', 'market'], ['orders', 'Aufträge', 'scroll']] },
   collection: { name: 'Sammlung',     icon: 'book',   items: [['index', 'Index', 'book'], ['trophy', 'Aquarium', 'aqua'], ['ach', 'Erfolge', 'trophy']] },
@@ -754,7 +754,7 @@ const UI = {
         '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
         '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
         '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
-        '<div class="hint small">Angel Tycoon v3.4 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="hint small">Angel Tycoon v3.4.1 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },
