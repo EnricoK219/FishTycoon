@@ -40,12 +40,12 @@ function abilEffectText(id, lvl) {
   const cnt = Math.max(1, Math.round((A.n + A.nl * (l - 1)) * (1 + skillStat(S, 'abpow'))));
   const dur = Math.round((A.dur || 0) * (1 + skillStat(S, 'abdur')));
   switch (A.kind) {
-    case 'burst': return cnt + (A.vr === 2 ? ' Regenbogen-Fisch' + (cnt > 1 ? 'e' : '') : ' Fische') + ' (Glück ×' + A.luck + ')' + (A.eff ? ' + ' + dur + ' s ' + effT(A.eff) : '');
-    case 'buff': return dur + ' s: ' + effT(A.eff);
+    case 'burst': return cnt + (A.vr === 2 ? ' Regenbogen-Fisch' + (cnt > 1 ? 'e' : '') : ' Fische') + ' (Glück ×' + A.luck + ')' + (['grenade', 'dynamite', 'net', 'bolt'].includes(A.fx) ? ' + je ' + Math.max(1, Math.round(cnt * 0.5)) + ' pro Fischer' : ' · +15% pro Fischer') + (A.eff ? ' + ' + dur + ' s ' + effT(A.eff) : '');
+    case 'buff': return dur + ' s: ' + effT(A.eff) + ' (auch für Fischer)';
     case 'coins': return Math.round(A.secs * m) + ' Sek. Einkommen sofort';
-    case 'items': return Math.round((A.rolls + A.rl * (l - 1)) * (1 + skillStat(S, 'abpow'))) + ' Schatz-Würfe (Item-Chance ×10)';
+    case 'items': return Math.round((A.rolls + A.rl * (l - 1)) * (1 + skillStat(S, 'abpow'))) + ' Schatz-Würfe (Item-Chance ×10) · +25% pro Fischer';
     case 'reset': return 'Alle anderen Fähigkeiten sofort wieder bereit';
-    case 'harpoon': return fmt(Math.round(A.dmg * m)) + ' Boss-Schaden · sonst ' + cnt + ' Fische (Glück ×' + A.luck + ')';
+    case 'harpoon': return fmt(Math.round(A.dmg * m)) + ' Boss-Schaden (+20% pro Fischer) · sonst ' + cnt + ' Fische, je ' + Math.max(1, Math.round(cnt * 0.5)) + ' pro Fischer';
   }
   return '';
 }
@@ -80,15 +80,18 @@ const Abil = {
       case 'grenade': case 'dynamite':
         Sfx.play('whoosh');
         this.fx.push({ type: 'throw', item: A.fx, t: 0, dur: 0.8, x0: hand.x, y0: hand.y, x1: tgt.x, y1: tgt.y, done: () => { this.boom(tgt, A.fx === 'dynamite' ? 1.6 : 1, col); this.burstCatch(A, tgt); } });
+        this.crew(A, (F, ft, k) => this.fx.push({ type: 'throw', item: A.fx, t: 0, dur: 0.75, x0: F.hand.x, y0: F.hand.y, x1: ft.x, y1: ft.y, done: () => { this.boom(ft, A.fx === 'dynamite' ? 1.1 : 0.7, col, k > 0); this.burstCatch(A, ft, F); } }));
         break;
       case 'net':
         Sfx.play('whoosh');
         this.fx.push({ type: 'net', t: 0, dur: 1.1, x: tgt.x, y: tgt.y, done: () => { splash(tgt.x, tgt.y); this.burstCatch(A, tgt); } });
+        this.crew(A, (F, ft) => this.fx.push({ type: 'net', t: 0, dur: 1.0, x: ft.x, y: ft.y, s: 0.6, done: () => { splash(ft.x, ft.y); this.burstCatch(A, ft, F); } }));
         break;
       case 'bolt':
         Sfx.play('zap'); fx.flash = 0.45; fx.flashColor = '#fffbe0'; fx.shake = Math.max(fx.shake || 0, 8);
         this.fx.push({ type: 'bolt', t: 0, dur: 0.6, x: tgt.x, y: tgt.y, pts: this.boltPts(tgt) });
         setTimeout(() => { burst(tgt.x, tgt.y, 30, ['#fffbe0', '#fff07a', '#7ad8ff'], 260, 'star'); this.burstCatch(A, tgt); }, 250);
+        this.crew(A, (F, ft) => { this.fx.push({ type: 'bolt', t: 0, dur: 0.5, x: ft.x, y: ft.y, pts: this.boltPts(ft) }); setTimeout(() => { burst(ft.x, ft.y, 16, ['#fffbe0', '#fff07a', '#7ad8ff'], 200, 'star'); this.burstCatch(A, ft, F); }, 200); }, 160);
         break;
       case 'harpoon': {
         const bc = Boss.active(), at = bc ? { x: POND.x, y: POND.y - 10 } : tgt;
@@ -98,6 +101,12 @@ const Abil = {
           if (bc) { const d = Boss.direct(A.dmg * abilMult(S, id)); addText(at.x, at.y - 120, '−' + fmt(d), '#ff5a6a', 40, 1.6); Sfx.play('legendary'); }
           else this.burstCatch(A, at);
         } });
+        this.crew(A, (F, ft, k) => { const fa = bc ? { x: POND.x + (Math.random() - 0.5) * 120, y: POND.y - 10 + (Math.random() - 0.5) * 40 } : ft;
+          this.fx.push({ type: 'throw', item: 'harpoon', t: 0, dur: 0.5, x0: F.hand.x, y0: F.hand.y, x1: fa.x, y1: fa.y, done: () => {
+            this.boom(fa, 0.5, col, true);
+            if (bc) { const d = Boss.direct(A.dmg * abilMult(S, id) * 0.2); if (d) addText(fa.x, fa.y - 90, '−' + fmt(d), '#ff8a9a', 26, 1.3); }
+            else this.burstCatch(A, fa, F);
+          } }); });
         break; }
       case 'wave':
         Sfx.play('whoosh'); setTimeout(() => Sfx.play('splash'), 300);
@@ -135,7 +144,7 @@ const Abil = {
       return;
     }
     if (A.kind === 'items') {
-      const n = Math.round((A.rolls + A.rl * ((S.abil[id] || 1) - 1)) * (1 + skillStat(S, 'abpow'))), got = {};
+      const n = Math.round((A.rolls + A.rl * ((S.abil[id] || 1) - 1)) * (1 + skillStat(S, 'abpow')) * (1 + 0.25 * this.crewList().length)), got = {};
       for (let k = 0; k < n; k++) rollItems(S, a, 10).forEach(x => got[x] = (got[x] || 0) + 1);
       Sfx.play('splash');
       this.fx.push({ type: 'bubbles', t: 0, dur: 1.6, x: POND.x, y: POND.y });
@@ -153,22 +162,36 @@ const Abil = {
   },
   buff(id) { S.abBuff[id] = Date.now() + abilDur(S, id); xbInvalidate(); },
   // sofort mehrere Fische fangen (Granate, Netz, Tsunami …)
-  burstCatch(A, pos) {
+  // Fischer im aktuellen Gebiet, die gerade am Teich sind
+  crewList() { const a = S.currentArea, out = []; for (let i = 0; i < 6; i++) { const f = S.fishers[a][i]; if (f && f.hired && !fisherAway(S, a, i)) out.push(i); } return out; },
+  // alle Fischer machen mit: Ziel im Teich vor dem jeweiligen Fischer
+  crew(A, fn, step) {
+    this.crewList().forEach((i, k) => setTimeout(() => {
+      if (!S || VISIT) return;
+      const p = fisherPos(i), q = 0.5 + Math.random() * 0.2;
+      const ft = { x: p.x + (POND.x - p.x) * q + (Math.random() - 0.5) * 40, y: p.y + (POND.y - p.y) * q + (Math.random() - 0.5) * 24 };
+      fisherSwing[S.currentArea][i] = SWING_TIME;
+      fn({ i, pos: p, hand: { x: p.x + (p.x < POND.x ? 16 : -16), y: p.y - 55 } }, ft, k);
+    }, 120 + k * (step || 110)));
+  },
+  burstCatch(A, pos, F) {
     if (!S || VISIT) return;
-    const a = S.currentArea, n = abilCount(S, A.id), luck = areaLuck(S, a) * A.luck, agg = {};
+    const a = S.currentArea, crewN = this.crewList().length, wide = ['wave', 'stars', 'rainbow', 'divine'].includes(A.fx);
+    const n = F ? Math.max(1, Math.round(abilCount(S, A.id) * 0.5)) : Math.round(abilCount(S, A.id) * (wide ? 1 + 0.15 * crewN : 1));
+    const luck = (F ? fisherLuck(S, a, F.i) : areaLuck(S, a)) * A.luck, to = F ? F.pos : PLAYER_POS, agg = {};
     for (let k = 0; k < n; k++) { const f = rollFish(a, luck), vr = A.vr || rollVariant(S), key = f.id + '|' + vr; (agg[key] = agg[key] || { f, vr, n: 0 }).n++; }
-    const drops = []; for (let k = 0; k < Math.ceil(n / 3); k++) drops.push(...rollItems(S, a, 1));
+    const drops = []; for (let k = 0; k < Math.ceil(n / 3); k++) drops.push(...rollItems(S, a, F ? 1 + fisherStat(S, a, F.i, 'items') : 1));
     const groups = Object.values(agg).sort((x, y) => y.f.r - x.f.r || y.vr - x.vr);
     groups.forEach((g, k) => {
       const res = addFish(S, g.f, g.n, g.vr), bob = { x: pos.x + (Math.random() - 0.5) * 140, y: pos.y + (Math.random() - 0.5) * 60 };
-      setTimeout(() => onCatch(g.f, g.n, res, PLAYER_POS, bob, false, false, { drops: k === 0 ? drops : [], vr: g.vr }), Math.min(k, 14) * 70);
+      setTimeout(() => onCatch(g.f, g.n, res, to, bob, false, false, { drops: k === 0 ? drops : [], vr: g.vr }), Math.min(k, 14) * 70);
     });
     const best = groups[0];
-    addText(pos.x, pos.y - 40, n + (n === 1 ? ' Fisch!' : ' Fische!'), abilColor(A.id), 32, 1.8);
-    if (best && best.f.r >= 4) setTimeout(() => Sfx.play('legendary'), 200); else Sfx.play('catch');
+    addText(pos.x, pos.y - 40, n + (n === 1 ? ' Fisch!' : ' Fische!'), abilColor(A.id), F ? 22 : 32, 1.8);
+    if (best && best.f.r >= 4) setTimeout(() => Sfx.play('legendary'), 200); else if (!F) Sfx.play('catch');
   },
-  boom(p, size, col) {
-    Sfx.play('boom'); fx.shake = Math.max(fx.shake || 0, 7 * size); fx.flash = 0.2 * size; fx.flashColor = '#fff3d0';
+  boom(p, size, col, quiet) {
+    if (!quiet) Sfx.play('boom'); fx.shake = Math.max(fx.shake || 0, 7 * size); fx.flash = 0.2 * size; fx.flashColor = '#fff3d0';
     splash(p.x, p.y); burst(p.x, p.y, Math.round(26 * size), ['#ffffff', '#bfe8ff', '#7ac8ff', '#ffd27a'], 240 * size, 'dot'); burst(p.x, p.y - 10, Math.round(10 * size), ['#ffb03a', '#ff5a3a', '#fff07a'], 160 * size, 'star');
     this.fx.push({ type: 'ring', t: 0, dur: 0.8, x: p.x, y: p.y, s: size, col });
     this.fx.push({ type: 'column', t: 0, dur: 0.9, x: p.x, y: p.y, s: size });
@@ -223,7 +246,7 @@ const Abil = {
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(e.x - w, e.y); ctx.quadraticCurveTo(e.x - w * 0.4, e.y - h * 0.6, e.x, e.y - h); ctx.quadraticCurveTo(e.x + w * 0.4, e.y - h * 0.6, e.x + w, e.y); ctx.closePath(); ctx.fill();
         break; }
       case 'net': {
-        const s = 0.2 + easeOutBack(Math.min(1, k * 1.4)) * 0.8, R = 120 * s, lift = k > 0.75 ? (k - 0.75) * 4 : 0;
+        const s = 0.2 + easeOutBack(Math.min(1, k * 1.4)) * 0.8, R = 120 * s * (e.s || 1), lift = k > 0.75 ? (k - 0.75) * 4 : 0;
         ctx.translate(e.x, e.y - lift * 40); ctx.globalAlpha = 1 - lift * 0.8; ctx.strokeStyle = '#e8d8b0'; ctx.lineWidth = 2.5;
         ctx.save(); ell(ctx, 0, 0, R, R * 0.4); ctx.clip();
         for (let x = -R; x <= R; x += 16) { ctx.beginPath(); ctx.moveTo(x, -R); ctx.lineTo(x + R * 0.3, R); ctx.stroke(); }
