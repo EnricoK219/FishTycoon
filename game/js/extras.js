@@ -208,6 +208,7 @@ const Extras = {
     ctx.restore();
   },
   catchFx(x, y, id) {
+    if (potato()) return;
     if (!id || id === 'std') return;
     const B = (n, cols, sp, type) => burst(x, y - 70, n, cols, sp, type);
     switch (id) {

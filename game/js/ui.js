@@ -291,7 +291,7 @@ const UI = {
       case 'unlock': if (unlockArea(S, a)) { Sfx.play('unlock'); this.close(); switchArea(a); this.toast(ICONS.unlock, 'Neues Gebiet!', AREAS[a].name + ' freigeschaltet', '#ff66d9'); fx.flash = 0.5; fx.flashColor = '#fff'; } else Sfx.play('error'); break;
       case 'updCheck': Upd.check(false); break;
       case 'updInstall': Upd.install(); break;
-      case 'set': S.settings[d.k] = !S.settings[d.k]; if (d.k === 'toasts' && !S.settings.toasts) document.getElementById('toasts').innerHTML = ''; Sfx.play('click'); if (d.k === 'music') Music.start(); break;
+      case 'set': S.settings[d.k] = !S.settings[d.k]; if (d.k === 'toasts' && !S.settings.toasts) document.getElementById('toasts').innerHTML = ''; Sfx.play('click'); if (d.k === 'music') Music.start(); if (d.k === 'potato') { fx.particles.length = 0; fx.flights.length = 0; resize(); } break;
       case 'fullscreen': this.toggleFullscreen(); break;
       case 'export': {
         const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
@@ -763,6 +763,7 @@ const UI = {
           '<option value="99"' + (S.settings.animFrom >= 99 ? ' selected' : '') + '>Aus</option></select></div>' +
         tg('shake', 'Bildschirm-Wackeln') +
         '<div class="row"><div class="grow"><div class="name">Benachrichtigungen oben in der Mitte</div><div class="sub">Meldungen zu Erfolgen, Aufgaben, Funden, Weltboss, Updates usw. Belohnungen musst du weiterhin selbst abholen (oder mit Auto-Abholen).</div></div><button class="btn small ' + (S.settings.toasts !== false ? 'green' : 'grey') + '" data-act="set" data-k="toasts">' + (S.settings.toasts !== false ? 'An' : 'Aus') + '</button></div>' +
+        '<div class="row"><div class="grow"><div class="name">Potato-Modus</div><div class="sub">Für schwächere PCs: schaltet Fang-Effekte (fliegende Fische, Spritzer, Partikel, Kosmetik-Effekte), Verzauberungs-Auren, Leuchten/Schatten und Wetter-Optik ab und rendert in normaler statt hoher Auflösung. Alle Boni bleiben gleich.</div></div><button class="btn small ' + (S.settings.potato ? 'green' : 'grey') + '" data-act="set" data-k="potato">' + (S.settings.potato ? 'An' : 'Aus') + '</button></div>' +
         '<div class="row"><div class="grow"><div class="name">Wetter- & Tageszeit-Effekte</div><div class="sub">Regen, Schnee, Nebel, Wolken, Sonnenstrahlen, Nacht-Tönung, Sterne. Die Wetter-Boni gelten auch, wenn die Effekte aus sind.</div></div><button class="btn small ' + (S.settings.weatherFx !== false ? 'green' : 'grey') + '" data-act="set" data-k="weatherFx">' + (S.settings.weatherFx !== false ? 'An' : 'Aus') + '</button></div>' +
         '<div class="row"><div class="grow name">Vollbild (F11)</div><button class="btn small blue" data-act="fullscreen">Umschalten</button></div></div>' +
         Upd.html() +

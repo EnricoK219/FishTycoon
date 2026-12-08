@@ -198,7 +198,7 @@ const X2 = {
     const now = Date.now(), E = wEventAt(now);
     if (!E) { this.meteors.length = 0; return; }
     this.stepMeteors(E, t);
-    if (S.settings.weatherFx === false) return;
+    if (S.settings.weatherFx === false || potato()) return;
     const X0 = Math.min(0, view.vx0 || 0) - 4, X1 = Math.max(1600, view.vx1 || 1600) + 4, Y0 = Math.min(0, view.vy0 || 0) - 4, Y1 = Math.max(900, view.vy1 || 900) + 4;
     const VW = X1 - X0, VH = Y1 - Y0, wk = VW / 1600, full = () => ctx.fillRect(X0, Y0, VW, VH);
     const fade = Math.min(1, (now - E.start) / 4000, (E.end - now) / 4000);

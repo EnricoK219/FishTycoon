@@ -75,7 +75,7 @@ const Features = {
 
   // ---------------- Himmel / Wetter auf dem Canvas ----------------
   drawSky(ctx, t) {
-    if (S.settings.weatherFx === false) return;   // nur die Optik – die Boni gelten weiter
+    if (S.settings.weatherFx === false || potato()) return;   // nur die Optik – die Boni gelten weiter
     const now = Date.now(), p = dayPhase(now), W = weatherAt(now).W, theme = AREAS[viewArea()].theme;
     // ganzer sichtbarer Bereich (auch Ultrawide 32:9, z. B. 5120×1440) statt nur der 1600×900-Spielfläche
     const X0 = Math.min(0, view.vx0 || 0) - 4, X1 = Math.max(1600, view.vx1 || 1600) + 4, Y0 = Math.min(0, view.vy0 || 0) - 4, Y1 = Math.max(900, view.vy1 || 900) + 4;

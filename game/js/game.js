@@ -5,6 +5,9 @@
 let S = loadGame();
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
+// Potato-Modus: weniger Effekte für schwache PCs (Einstellungen)
+function potato() { return typeof S !== 'undefined' && S && S.settings && S.settings.potato === true; }
+(() => { const D = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur'); if (D && D.set) Object.defineProperty(ctx, 'shadowBlur', { get() { return D.get.call(this); }, set(v) { D.set.call(this, potato() ? 0 : v); } }); })();
 const bgCanvas = document.createElement('canvas');
 const bctx = bgCanvas.getContext('2d');
 const view = { s: 1, offX: 0, offY: 0, cw: 0, ch: 0, dpr: 1, vx0: 0, vx1: W, vy0: 0, vy1: H };
@@ -36,7 +39,7 @@ window.addEventListener('beforeunload', saveGame);
 
 // ---------------- Größe / Skalierung ----------------
 function resize() {
-  view.cw = window.innerWidth; view.ch = window.innerHeight; view.dpr = Math.min(2, window.devicePixelRatio || 1);
+  view.cw = window.innerWidth; view.ch = window.innerHeight; view.dpr = potato() ? 1 : Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(view.cw * view.dpr); canvas.height = Math.round(view.ch * view.dpr);
   bgCanvas.width = canvas.width; bgCanvas.height = canvas.height;
   view.s = Math.min(view.cw / W, view.ch / H);
@@ -125,8 +128,9 @@ function fisherSound(R, force) {
 }
 
 // ---------------- Effekte ----------------
-function addText(x, y, text, color, size, life) { fx.texts.push({ x, y, text, color, size: size || 26, life: life || 1.4, max: life || 1.4 }); }
+function addText(x, y, text, color, size, life) { if (potato() && fx.texts.length >= 8) return; fx.texts.push({ x, y, text, color, size: size || 26, life: life || 1.4, max: life || 1.4 }); }
 function burst(x, y, n, colors, speed, type) {
+  if (potato()) return;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, v = (speed || 150) * (0.4 + Math.random() * 0.8);
     fx.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 0.6 + Math.random() * 0.6, max: 1.2,
@@ -134,12 +138,14 @@ function burst(x, y, n, colors, speed, type) {
   }
 }
 function splash(x, y) {
+  if (potato()) return;
   for (let i = 0; i < 10; i++) {
     const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 80 + Math.random() * 120;
     fx.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.5 + Math.random() * 0.3, max: 0.8, color: '#e8f8ff', size: 3 + Math.random() * 3, type: 'dot', grav: 500 });
   }
 }
 function flyFish(f, from, to, extra) {
+  if (potato()) return;
   fx.flights.push({ f, x0: from.x, y0: from.y, x1: to.x, y1: to.y - 70, t: 0, dur: 0.55, ...extra });
 }
 
@@ -437,13 +443,13 @@ function render() {
       const G = fsr.gear;
       let avgL = 0, minT = 9; GEAR.forEach(g => { avgL += G[g.id].l; minT = Math.min(minT, G[g.id].t); }); avgL = Math.round(avgL / 6);
       const er = fsr.enchant ? fsr.enchant.r : -1;
-      if (er >= 0) emitAura(fx.particles, p, tip, er, t, frameDt);
+      if (er >= 0 && !potato()) emitAura(fx.particles, p, tip, er, t, frameDt);
       const flv = fisherLvl(fsr), master = flv >= FISHER_MAX_LVL;
       ents.push({ y: p.y, draw: () => {
         if (master) X2.drawMasterBack(ctx, p, t + i);
-        if (er >= 0) drawAuraBack(ctx, p, er, t + i);
+        if (er >= 0 && !potato()) drawAuraBack(ctx, p, er, t + i);
         drawChar(ctx, p.x, p.y, fisherLook(a, i, fsr.gear), { facing, t, seed: i, rod: tip, rodColor: ROD_COLORS[a][G.rod.t] });
-        if (er >= 0) drawAuraFront(ctx, p, tip, facing, er, t + i);
+        if (er >= 0 && !potato()) drawAuraFront(ctx, p, tip, facing, er, t + i);
         drawStars(ctx, p.x, p.y - 128, minT + 1, TIER_COLORS[minT]);
         textOutlined(ctx, '+' + avgL, p.x, p.y + 16, 14, '#ffffff', 700);
         textOutlined(ctx, master ? 'MEISTER' : 'Lv ' + flv, p.x, p.y + 31, master ? 13 : 12, master ? '#ffd23a' : '#9adcff', 800);
@@ -523,7 +529,7 @@ function update(dt) {
   fisherSwing.forEach(L => L.forEach((v, i) => L[i] = Math.max(0, v - dt)));
   fx.particles.forEach(q => { q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.grav !== undefined ? q.grav : 200) * dt; q.vx *= 0.98; q.rot += dt * 4; });
   fx.particles = fx.particles.filter(q => q.life > 0);
-  if (fx.particles.length > 700) fx.particles.splice(0, fx.particles.length - 700);
+  const pCap = potato() ? 40 : 700; if (fx.particles.length > pCap) fx.particles.splice(0, fx.particles.length - pCap);
   fx.texts.forEach(t => t.life -= dt); fx.texts = fx.texts.filter(t => t.life > 0);
   if (fx.texts.length > 30) fx.texts.splice(0, fx.texts.length - 30);
   fx.shake = Math.max(0, fx.shake - dt * 30); fx.flash = Math.max(0, fx.flash - dt * 1.5);
