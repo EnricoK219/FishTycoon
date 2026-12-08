@@ -74,7 +74,11 @@ const Features = {
 
   // ---------------- Himmel / Wetter auf dem Canvas ----------------
   drawSky(ctx, t) {
+    if (S.settings.weatherFx === false) return;   // nur die Optik – die Boni gelten weiter
     const now = Date.now(), p = dayPhase(now), W = weatherAt(now).W, theme = AREAS[viewArea()].theme;
+    // ganzer sichtbarer Bereich (auch Ultrawide 32:9, z. B. 5120×1440) statt nur der 1600×900-Spielfläche
+    const X0 = Math.min(0, view.vx0 || 0) - 4, X1 = Math.max(1600, view.vx1 || 1600) + 4, Y0 = Math.min(0, view.vy0 || 0) - 4, Y1 = Math.max(900, view.vy1 || 900) + 4;
+    const VW = X1 - X0, VH = Y1 - Y0, wk = VW / 1600, full = () => ctx.fillRect(X0, Y0, VW, VH);
     const ramp = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
     const night = Math.max(ramp(p, 0.66, 0.72) * (1 - ramp(p, 0.96, 1)), 1 - ramp(p, 0, 0.05)) * 0.85;
     const dusk = ramp(p, 0.5, 0.6) * (1 - ramp(p, 0.68, 0.74));
@@ -82,48 +86,54 @@ const Features = {
     ctx.save();
     // Wolkenschatten
     if (W.id === 'cloud' || W.id === 'rain' || W.id === 'storm') {
-      ctx.fillStyle = 'rgba(0,10,30,' + (W.id === 'cloud' ? 0.07 : 0.12) + ')'; ctx.fillRect(0, 0, 1600, 900);
+      ctx.fillStyle = 'rgba(0,10,30,' + (W.id === 'cloud' ? 0.07 : 0.12) + ')'; full();
       ctx.globalAlpha = 0.08; ctx.fillStyle = '#001';
-      for (let i = 0; i < 4; i++) { const x = ((t * 18 + i * 470) % 2000) - 200, y = 140 + i * 190; ell(ctx, x, y, 260, 90); ctx.fill(); }
+      const nc = Math.ceil(4 * wk), span = VW + 600;
+      for (let i = 0; i < nc; i++) { const x = X0 - 300 + ((t * 18 + i * 470 + hash01(i) * 300) % span), y = Y0 + 140 + (i % 4) * (VH - 160) / 4; ell(ctx, x, y, 260, 90); ctx.fill(); }
       ctx.globalAlpha = 1;
     }
-    // Sonnenstrahlen
+    // Sonnenstrahlen (fächern von oben links über die ganze Breite)
     if (W.id === 'sun' && night < 0.3) {
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 5; i++) { const a = 0.35 + i * 0.12 + Math.sin(t * 0.3 + i) * 0.02; ctx.fillStyle = 'rgba(255,240,180,' + (0.05 * (1 - night)) + ')';
-        ctx.beginPath(); ctx.moveTo(-40, -40); ctx.lineTo(Math.cos(a) * 2200, Math.sin(a) * 2200); ctx.lineTo(Math.cos(a + 0.05) * 2200, Math.sin(a + 0.05) * 2200); ctx.closePath(); ctx.fill(); }
+      const ox = X0 - 40, oy = Y0 - 40, L = Math.hypot(VW, VH) * 1.3;
+      const amin = Math.atan2(VH, VW) * 0.45, amax = 0.85, nr = Math.max(5, Math.round(5 * Math.sqrt(wk)));
+      for (let i = 0; i < nr; i++) { const a = amin + (amax - amin) * (i + 0.5) / nr + Math.sin(t * 0.3 + i) * 0.02; ctx.fillStyle = 'rgba(255,240,180,' + (0.05 * (1 - night)) + ')';
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a) * L, oy + Math.sin(a) * L); ctx.lineTo(ox + Math.cos(a + 0.05) * L, oy + Math.sin(a + 0.05) * L); ctx.closePath(); ctx.fill(); }
       ctx.globalCompositeOperation = 'source-over';
     }
     // Tageszeit-Tönung
-    if (dawn > 0.01) { ctx.fillStyle = 'rgba(255,170,150,' + (0.1 * dawn) + ')'; ctx.fillRect(0, 0, 1600, 900); }
-    if (dusk > 0.01) { const g = ctx.createLinearGradient(0, 0, 0, 900); g.addColorStop(0, 'rgba(255,120,60,' + (0.22 * dusk) + ')'); g.addColorStop(1, 'rgba(140,60,160,' + (0.14 * dusk) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1600, 900); }
+    if (dawn > 0.01) { ctx.fillStyle = 'rgba(255,170,150,' + (0.1 * dawn) + ')'; full(); }
+    if (dusk > 0.01) { const g = ctx.createLinearGradient(0, Y0, 0, Y1); g.addColorStop(0, 'rgba(255,120,60,' + (0.22 * dusk) + ')'); g.addColorStop(1, 'rgba(140,60,160,' + (0.14 * dusk) + ')'); ctx.fillStyle = g; full(); }
     if (night > 0.01) {
-      const g = ctx.createRadialGradient(PLAYER_POS.x, PLAYER_POS.y - 60, 80, POND.x, POND.y, 950);
+      const g = ctx.createRadialGradient(PLAYER_POS.x, PLAYER_POS.y - 60, 80, POND.x, POND.y, Math.max(950, Math.hypot(VW, VH) * 0.55));
       g.addColorStop(0, 'rgba(10,20,60,' + (0.18 * night) + ')'); g.addColorStop(1, 'rgba(5,10,40,' + (0.55 * night) + ')');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 1600, 900);
+      ctx.fillStyle = g; full();
       // Sterne & Glühwürmchen
-      for (let i = 0; i < 40; i++) { const r = hash01(i * 7.3), r2 = hash01(i * 3.1 + 9), tw = 0.5 + 0.5 * Math.sin(t * 2 + i); ctx.globalAlpha = night * tw * 0.8; ctx.fillStyle = '#fff'; circ(ctx, r * 1600, r2 * 160 + 6, 1.4); ctx.fill(); }
-      for (let i = 0; i < 14; i++) { const x = (hash01(i) * 1600 + Math.sin(t * 0.4 + i) * 40), y = 300 + hash01(i + 50) * 520 + Math.cos(t * 0.6 + i) * 25; ctx.globalAlpha = night * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + i))); ctx.fillStyle = theme === 'volcano' ? '#ffb03a' : '#d8ff7a'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; circ(ctx, x, y, 2.4); ctx.fill(); }
+      const ns = Math.ceil(40 * wk), nf = Math.ceil(14 * wk);
+      for (let i = 0; i < ns; i++) { const r = hash01(i * 7.3), r2 = hash01(i * 3.1 + 9), tw = 0.5 + 0.5 * Math.sin(t * 2 + i); ctx.globalAlpha = night * tw * 0.8; ctx.fillStyle = '#fff'; circ(ctx, X0 + r * VW, Y0 + r2 * 160 + 6, 1.4); ctx.fill(); }
+      for (let i = 0; i < nf; i++) { const x = X0 + hash01(i) * VW + Math.sin(t * 0.4 + i) * 40, y = 300 + hash01(i + 50) * (Y1 - 380) + Math.cos(t * 0.6 + i) * 25; ctx.globalAlpha = night * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + i))); ctx.fillStyle = theme === 'volcano' ? '#ffb03a' : '#d8ff7a'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; circ(ctx, x, y, 2.4); ctx.fill(); }
       ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     }
     // Niederschlag
     if (W.id === 'rain' || W.id === 'storm') {
-      const n = W.id === 'storm' ? 220 : 130, snow = theme === 'mountain', ash = theme === 'volcano', star = theme === 'moon';
+      const n = Math.ceil((W.id === 'storm' ? 220 : 130) * wk * (VH / 900)), snow = theme === 'mountain', ash = theme === 'volcano', star = theme === 'moon';
       ctx.strokeStyle = ash ? 'rgba(90,80,80,0.6)' : star ? 'rgba(200,220,255,0.75)' : 'rgba(200,225,255,0.55)'; ctx.fillStyle = snow ? 'rgba(255,255,255,0.85)' : ctx.strokeStyle; ctx.lineWidth = star ? 2 : 1.6;
+      const fall = VH + 100;
       for (let i = 0; i < n; i++) {
-        const sp = snow || ash ? 70 : star ? 900 : 1100, sx = hash01(i * 1.7) * 1800 - 100, ph = hash01(i * 4.3);
-        const y = ((t * sp + ph * 1000) % 1000) - 50, x = sx + (snow || ash ? Math.sin(t + i) * 20 : -y * 0.25);
+        const sp = snow || ash ? 70 : star ? 900 : 1100, sx = X0 - 100 + hash01(i * 1.7) * (VW + 300), ph = hash01(i * 4.3);
+        const y = Y0 - 50 + ((t * sp + ph * fall) % fall), x = sx + (snow || ash ? Math.sin(t + i) * 20 : -(y - Y0) * 0.25);
         if (snow || ash) { circ(ctx, x, y, snow ? 2.6 : 2); ctx.fill(); }
         else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (star ? 22 : 6), y + (star ? 30 : 18)); ctx.stroke(); }
       }
       if (W.id === 'storm') {   // Blitze
         const sec = Math.floor(t * 2), r = hash01(sec * 13.7);
-        if (r > 0.94) { const k = (t * 2) % 1; if (k < 0.25) { ctx.fillStyle = 'rgba(255,255,255,' + (0.35 * (1 - k * 4)) + ')'; ctx.fillRect(0, 0, 1600, 900); } }
+        if (r > 0.94) { const k = (t * 2) % 1; if (k < 0.25) { ctx.fillStyle = 'rgba(255,255,255,' + (0.35 * (1 - k * 4)) + ')'; full(); } }
       }
     }
     if (W.id === 'fog') {
-      for (let i = 0; i < 7; i++) { const x = ((t * (12 + i * 3) + i * 300) % 2200) - 300, y = 260 + i * 95; const g = ctx.createRadialGradient(x, y, 10, x, y, 320); g.addColorStop(0, 'rgba(235,240,245,0.32)'); g.addColorStop(1, 'rgba(235,240,245,0)'); ctx.fillStyle = g; ctx.fillRect(x - 320, y - 320, 640, 640); }
-      ctx.fillStyle = 'rgba(220,228,235,0.12)'; ctx.fillRect(0, 0, 1600, 900);
+      const nf = Math.ceil(7 * wk), span = VW + 600;
+      for (let i = 0; i < nf; i++) { const x = X0 - 300 + ((t * (12 + (i % 7) * 3) + i * 300) % span), y = Y0 + 260 + (i % 7) * (VH - 300) / 7; const g = ctx.createRadialGradient(x, y, 10, x, y, 320); g.addColorStop(0, 'rgba(235,240,245,0.32)'); g.addColorStop(1, 'rgba(235,240,245,0)'); ctx.fillStyle = g; ctx.fillRect(x - 320, y - 320, 640, 640); }
+      ctx.fillStyle = 'rgba(220,228,235,0.12)'; full();
     }
     ctx.restore();
   },

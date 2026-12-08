@@ -746,6 +746,7 @@ const UI = {
           RARITIES.map((r, k) => '<option value="' + k + '"' + (S.settings.animFrom === k ? ' selected' : '') + '>ab ' + r.name + '</option>').join('') +
           '<option value="99"' + (S.settings.animFrom >= 99 ? ' selected' : '') + '>Aus</option></select></div>' +
         tg('shake', 'Bildschirm-Wackeln') +
+        '<div class="row"><div class="grow"><div class="name">Wetter- & Tageszeit-Effekte</div><div class="sub">Regen, Schnee, Nebel, Wolken, Sonnenstrahlen, Nacht-Tönung, Sterne. Die Wetter-Boni gelten auch, wenn die Effekte aus sind.</div></div><button class="btn small ' + (S.settings.weatherFx !== false ? 'green' : 'grey') + '" data-act="set" data-k="weatherFx">' + (S.settings.weatherFx !== false ? 'An' : 'Aus') + '</button></div>' +
         '<div class="row"><div class="grow name">Vollbild (F11)</div><button class="btn small blue" data-act="fullscreen">Umschalten</button></div></div>' +
         '<div class="section"><div class="section-title">Spielstand</div><div class="hint">Wird automatisch alle 10 Sekunden gespeichert. Mit Export/Import kannst du ihn auf einen anderen PC mitnehmen.</div>' +
         '<textarea id="save-code" placeholder="Hier erscheint der Export-Code bzw. Code zum Importieren einfügen"></textarea>' +
@@ -754,7 +755,7 @@ const UI = {
         '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
         '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
         '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
-        '<div class="hint small">Angel Tycoon v3.4.2 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="hint small">Angel Tycoon v3.4.3 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },

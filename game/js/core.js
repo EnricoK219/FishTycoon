@@ -49,7 +49,7 @@ function newState() {
     stats: { abilRolls: 0, abilUses: 0, expeditions: 0, ordersDone: 0, dishes: 0, loginClaims: 0, prestiges: 0, bossKills: 0, megaKills: 0, bossFights: 0, crystalsTotal: 0, bossDmg: 0, likes: 0, duelsWon: 0, duelsPlayed: 0, tradesDone: 0, baitsGiven: 0, crewJoined: 0, eventsDone: 0, seasonTop10: 0, seasonWins: 0, totalCaught: 0, coinsEarned: 0, fishSold: 0, manualCatches: 0, perfect: 0,
              rarity: RARITIES.map(() => 0), hired: 0, gearUps: 0, tierUps: 0, maxGearLevel: 0,
              potionsUsed: 0, itemsFound: 0, dailyDone: 0, weeklyDone: 0, playTime: 0, enchantRolls: 0, bestEnchant: -1, golden: 0, rainbow: 0 },
-    settings: { sound: true, music: true, shake: true, musicVol: 0.5, sfxVol: 0.8, animFrom: 5, fisherVol: 0.4 },
+    settings: { sound: true, music: true, shake: true, musicVol: 0.5, sfxVol: 0.8, animFrom: 5, fisherVol: 0.4, weatherFx: true },
     playerName: '',
   };
 }
@@ -57,6 +57,7 @@ function newState() {
 // Alte/unvollständige Spielstände auffüllen (inkl. Umstellung Angel-Stufen -> Ausrüstung)
 function migrateState(s) {
   if (s.epochSeen === undefined) s.epochSeen = 1;   // alte Spielstände: vor jedem globalen Reset entstanden
+  if (s.settings && s.settings.weatherFx === undefined) s.settings.weatherFx = true;   // v3.4.3
   if (!Array.isArray(s.petsOn)) s.petsOn = s.pet ? [s.pet] : [];   // v3.4: mehrere aktive Begleiter
   if (s.dish !== undefined) { if (s.dish && s.dish.until > Date.now()) { s.dishes = s.dishes || {}; s.dishes[s.dish.id] = Math.min(s.dish.until, Date.now() + DISH_MAX); } delete s.dish; }   // v3.3 → mehrere Gerichte
   const d = newState();
