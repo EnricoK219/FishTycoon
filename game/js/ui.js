@@ -290,7 +290,7 @@ const UI = {
       case 'unlock': if (unlockArea(S, a)) { Sfx.play('unlock'); this.close(); switchArea(a); this.toast(ICONS.unlock, 'Neues Gebiet!', AREAS[a].name + ' freigeschaltet', '#ff66d9'); fx.flash = 0.5; fx.flashColor = '#fff'; } else Sfx.play('error'); break;
       case 'updCheck': Upd.check(false); break;
       case 'updInstall': Upd.install(); break;
-      case 'set': S.settings[d.k] = !S.settings[d.k]; Sfx.play('click'); if (d.k === 'music') Music.start(); break;
+      case 'set': S.settings[d.k] = !S.settings[d.k]; if (d.k === 'toasts' && !S.settings.toasts) document.getElementById('toasts').innerHTML = ''; Sfx.play('click'); if (d.k === 'music') Music.start(); break;
       case 'fullscreen': this.toggleFullscreen(); break;
       case 'export': {
         const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
@@ -761,6 +761,7 @@ const UI = {
           RARITIES.map((r, k) => '<option value="' + k + '"' + (S.settings.animFrom === k ? ' selected' : '') + '>ab ' + r.name + '</option>').join('') +
           '<option value="99"' + (S.settings.animFrom >= 99 ? ' selected' : '') + '>Aus</option></select></div>' +
         tg('shake', 'Bildschirm-Wackeln') +
+        '<div class="row"><div class="grow"><div class="name">Benachrichtigungen oben in der Mitte</div><div class="sub">Meldungen zu Erfolgen, Aufgaben, Funden, Weltboss, Updates usw. Belohnungen musst du weiterhin selbst abholen (oder mit Auto-Abholen).</div></div><button class="btn small ' + (S.settings.toasts !== false ? 'green' : 'grey') + '" data-act="set" data-k="toasts">' + (S.settings.toasts !== false ? 'An' : 'Aus') + '</button></div>' +
         '<div class="row"><div class="grow"><div class="name">Wetter- & Tageszeit-Effekte</div><div class="sub">Regen, Schnee, Nebel, Wolken, Sonnenstrahlen, Nacht-Tönung, Sterne. Die Wetter-Boni gelten auch, wenn die Effekte aus sind.</div></div><button class="btn small ' + (S.settings.weatherFx !== false ? 'green' : 'grey') + '" data-act="set" data-k="weatherFx">' + (S.settings.weatherFx !== false ? 'An' : 'Aus') + '</button></div>' +
         '<div class="row"><div class="grow name">Vollbild (F11)</div><button class="btn small blue" data-act="fullscreen">Umschalten</button></div></div>' +
         Upd.html() +
@@ -771,7 +772,7 @@ const UI = {
         '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
         '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
         '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
-        '<div class="hint small">Angel Tycoon v3.9 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="hint small">Angel Tycoon v3.9.1 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },
@@ -1310,6 +1311,7 @@ const UI = {
   },
 
   toast(icon, title, text, color) {
+    if (S && S.settings && S.settings.toasts === false) return;   // Benachrichtigungen ausgeschaltet
     const el = document.createElement('div'); el.className = 'toast'; el.style.borderColor = color || '#fff';
     const ic = icon && icon.startsWith('<svg') ? '<div class="t-ic">' + icon + '</div>' : '<img class="t-ic" src="' + icon + '">';
     el.innerHTML = ic + '<div><div class="t-title" style="color:' + (color || '#fff') + '">' + title + '</div><div class="t-text">' + text + '</div></div>';
