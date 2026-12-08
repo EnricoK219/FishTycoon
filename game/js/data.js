@@ -1220,7 +1220,7 @@ const PETS = [
 ];
 const PET_MAX = 10;
 function petOtterTime(l) { return Math.max(6, 30 - l * 2.4) | 0; }
-function petLevelCost(p, l) { return Math.round(p.cost * 0.6 * Math.pow(3.2, l + 1)); }
+function petLevelCost(p, l) { const st = (typeof S !== 'undefined' && S && S.petEvo && S.petEvo[p.id]) || 0; return Math.round(p.cost * 0.6 * Math.pow(3.2, l + 1) * Math.pow(8, st)); }
 // --- Login-Bonus (28-Tage-Kalender) ---
 const LOGIN_DAYS = 28;
 // --- Aquarium ---
@@ -1421,4 +1421,146 @@ ACHIEVEMENTS.push(
   A_('dg100',  'Bodenlos',          'Erreiche Etage 100 in der Tiefe', 100, s => (s.dg && s.dg.best) || 0, 1e17),
   A_('dgfish', 'Tiefsee-Forscher',  'Entdecke alle 20 Tiefsee-Fische', 20, s => Object.keys((s.dg && s.dg.caught) || {}).length, 1e15),
   A_('dgruns', 'Stammtaucher',      'Schließe 50 Tauchgänge ab', 50, s => (s.dg && s.dg.runs) || 0, 1e12),
+);
+
+// ============================================================
+//  v3.9: Begleiter-Evolution, Fischer-Persönlichkeiten, Kosmetik, Automatik
+// ============================================================
+// --- Begleiter-Evolution: 5 Stufen, jede mit eigenem Aussehen ---
+const PET_EVO_MAX = 4;                                  // Stufe 0 … 4 (= 5 Entwicklungsstufen)
+const PET_EVO_MULT = [1, 1.6, 2.5, 3.8, 5.5];           // Stärke der Hauptfähigkeit je Stufe
+const PET_EVO = {
+  otter:   { names: ['Otter', 'Flussotter', 'Strudelotter', 'Gezeitenotter', 'Leviathan-Otter'],
+             pal: [['#8a5a3a', '#d8b088', '#7a4a2a'], ['#5a6a8a', '#c8d8e8', '#3a4a6a'], ['#2a7a9a', '#a8f0ff', '#1a5a7a'], ['#1a4a8a', '#7ae8ff', '#0a2a5a'], ['#0a1a4a', '#5affff', '#05082a']],
+             glow: ['#ffffff', '#a8c8ff', '#5ae8ff', '#3ac8ff', '#5affff'], evo2: { stat: 'items', v: [0, 0, 0.1, 0.2, 0.4], text: 'Item-Fund' } },
+  cat:     { names: ['Katze', 'Hafenkatze', 'Glückskatze', 'Sternenkatze', 'Kosmischer Löwenkater'],
+             pal: [['#ff9a4a', '#ffe0c0', '#c86a2a'], ['#5a5a6a', '#e8e8f0', '#2a2a3a'], ['#ffd23a', '#fff6d0', '#c89a1a'], ['#7a5aff', '#e0d0ff', '#3a2a8a'], ['#1a0a3a', '#ff9af8', '#ffd23a']],
+             glow: ['#ffffff', '#c8c8d8', '#ffe07a', '#c8a8ff', '#ff9af8'], evo2: { stat: 'variant', v: [0, 0, 0.15, 0.3, 0.6], text: 'Golden & Regenbogen' } },
+  pelican: { names: ['Pelikan', 'Kapitänspelikan', 'Sturmpelikan', 'Donnerpelikan', 'Phönix-Pelikan'],
+             pal: [['#f4f4f4', '#d0d0d8', '#ffb03a'], ['#e8e0d0', '#2a3a6a', '#ffb03a'], ['#a8b8d0', '#5a6a8a', '#fff07a'], ['#3a4a8a', '#fff07a', '#ffd23a'], ['#ff5a1a', '#ffd23a', '#fff6a0']],
+             glow: ['#ffffff', '#ffd8a0', '#c8e0ff', '#fff07a', '#ff8a3a'], evo2: { stat: 'clone', v: [0, 0, 0.01, 0.02, 0.04], text: 'Klonen' } },
+  gull:    { names: ['Möwe', 'Silbermöwe', 'Kristallmöwe', 'Sturmschwinge', 'Aurora-Möwe'],
+             pal: [['#ffffff', '#a8b0c0', '#ffd23a'], ['#e8eef4', '#8a96a8', '#ffb03a'], ['#e0faff', '#7ad8ff', '#c8a8ff'], ['#c8d0e8', '#3a4a8a', '#7ae8ff'], ['#ffffff', '#7affe8', '#ff7af0']],
+             glow: ['#ffffff', '#e0e8f0', '#7ad8ff', '#7ae8ff', '#7affe8'], evo2: { stat: 'exped', v: [0, 0, 0.15, 0.3, 0.6], text: 'Expeditions-Beute' } },
+  turtle:  { names: ['Schildkröte', 'Riffschildkröte', 'Jadeschildkröte', 'Uraltschildkröte', 'Weltenschildkröte'],
+             pal: [['#3a8a4a', '#8ad88a', '#2a5a2a'], ['#2a8a8a', '#8ae8d8', '#1a5a5a'], ['#1aa86a', '#c8ffd8', '#0a6a3a'], ['#6a5a3a', '#c8b888', '#3a2a1a'], ['#2a1a5a', '#7affe8', '#ffd23a']],
+             glow: ['#ffffff', '#8ae8d8', '#7affb0', '#ffd27a', '#7affe8'], evo2: { stat: 'value', v: [0, 0, 0.15, 0.3, 0.6], text: 'Fischwert' } },
+};
+function petEvoCost(P, st) {   // st = aktuelle Stufe → nächste
+  const ma = Math.min(AREAS.length - 1, P.needArea + 1 + st * 2);
+  const items = { ['mat_' + ma]: 50 + 50 * st, ['tmat_' + ma]: 6 + 6 * st };
+  if (st >= 2) items.pot_mega = 2 * (st - 1);
+  if (st >= 3) items.dice_ruby = 1;
+  return { coins: Math.round(Math.max(P.cost, 1e6) * 200 * Math.pow(25, st)), items, area: ma };
+}
+
+// --- Fischer-Persönlichkeiten: jeder Fischer bekommt beim Einstellen ein Merkmal ---
+const FISHER_TRAITS = [
+  { id: 'frueh',    name: 'Frühaufsteher',  icon: 'w_sun',   text: 'Morgens +35% Tempo',                 day: 'morning', eff: { speed: 0.35 } },
+  { id: 'eule',     name: 'Nachteule',      icon: 'moon',    text: 'Nachts +35% Tempo',                  day: 'night',   eff: { speed: 0.35 } },
+  { id: 'abend',    name: 'Abendangler',    icon: 'w_cloud', text: 'Abends +30% Glück',                  day: 'evening', eff: { luck: 0.3 } },
+  { id: 'regen',    name: 'Regenliebhaber', icon: 'w_rain',  text: 'Bei Regen +30% Glück',               w: 'rain',      eff: { luck: 0.3 } },
+  { id: 'sturm',    name: 'Sturmjäger',     icon: 'w_storm', text: 'Bei Gewitter +40% Glück & +20% Tempo', w: 'storm',   eff: { luck: 0.4, speed: 0.2 } },
+  { id: 'sonne',    name: 'Sonnenanbeter',  icon: 'w_sun',   text: 'Bei Sonne +25% Tempo',               w: 'sun',       eff: { speed: 0.25 } },
+  { id: 'nebel',    name: 'Nebelseher',     icon: 'w_fog',   text: 'Bei Nebel +35% Glück',               w: 'fog',       eff: { luck: 0.35 } },
+  { id: 'wolke',    name: 'Wolkengucker',   icon: 'w_cloud', text: 'Bei Wolken +30% Bonus-Coins',        w: 'cloud',     eff: { coins: 0.3 } },
+  { id: 'glueck',   name: 'Glückspilz',     icon: 'clover',  text: 'Immer +10% Glück',                   eff: { luck: 0.1 } },
+  { id: 'flink',    name: 'Flinke Finger',  icon: 'clock',   text: 'Immer +10% Tempo',                   eff: { speed: 0.1 } },
+  { id: 'sammler',  name: 'Sammler',        icon: 'bag',     text: '+25% Item-Fund',                     eff: { items: 0.25 } },
+  { id: 'zwilling', name: 'Zwillingsseele', icon: 'copy',    text: '+1,5% Klonen',                       eff: { clone: 0.015 } },
+  { id: 'feilscher', name: 'Feilscher',     icon: 'coin',    text: '+20% Bonus-Coins',                   eff: { coins: 0.2 } },
+  { id: 'gemuet',   name: 'Gemütlich',      icon: 'heart',   text: '−10% Tempo, aber +35% Bonus-Coins',  eff: { speed: -0.1, coins: 0.35 } },
+  { id: 'ehrgeiz',  name: 'Ehrgeizig',      icon: 'flame',   text: '+20% Tempo, aber −5% Glück',         eff: { speed: 0.2, luck: -0.05 } },
+];
+const TRAIT = {}; FISHER_TRAITS.forEach(t => TRAIT[t.id] = t);
+const TRAIT_REROLL = 10;   // Abgrundkristalle
+
+// --- Kosmetik: verändert nur das Aussehen (Freunde sehen es beim Besuch) ---
+// cur: coins | crystals | pearls | free · ach: Bedingung statt Preis
+const COSMETICS = {
+  rod: [
+    { id: 'std',       name: 'Standard',         cur: 'free' },
+    { id: 'bambus',    name: 'Bambusrute',       cur: 'coins', p: 5e4 },
+    { id: 'zucker',    name: 'Zuckerstange',     cur: 'coins', p: 2e6 },
+    { id: 'gold',      name: 'Goldrute',         cur: 'coins', p: 1e8 },
+    { id: 'neon',      name: 'Neonrute',         cur: 'coins', p: 1e11 },
+    { id: 'natur',     name: 'Rankenrute',       cur: 'pearls', p: 60 },
+    { id: 'eis',       name: 'Eiskristall-Rute', cur: 'crystals', p: 80 },
+    { id: 'koralle',   name: 'Korallenrute',     cur: 'pearls', p: 150 },
+    { id: 'feuer',     name: 'Flammenrute',      cur: 'crystals', p: 150 },
+    { id: 'blitz',     name: 'Donnerrute',       cur: 'crystals', p: 300 },
+    { id: 'knochen',   name: 'Knochenrute',      cur: 'crystals', p: 500 },
+    { id: 'galaxie',   name: 'Galaxie-Rute',     cur: 'coins', p: 1e16 },
+    { id: 'regenbogen', name: 'Regenbogenrute',  cur: 'pearls', p: 400 },
+    { id: 'laser',     name: 'Laserschwert',     cur: 'pearls', p: 800 },
+    { id: 'leere',     name: 'Leerenrute',       ach: s => (s.prestige || 0) >= 2, achText: 'Prestige 2' },
+  ],
+  bobber: [
+    { id: 'std',       name: 'Klassisch',        cur: 'free' },
+    { id: 'ente',      name: 'Gummiente',        cur: 'coins', p: 2e4 },
+    { id: 'herz',      name: 'Herz',             cur: 'coins', p: 5e5 },
+    { id: 'stern',     name: 'Stern',            cur: 'coins', p: 1e7 },
+    { id: 'pilz',      name: 'Pilz',             cur: 'coins', p: 2e8 },
+    { id: 'donut',     name: 'Donut',            cur: 'pearls', p: 40 },
+    { id: 'kuerbis',   name: 'Kürbis',           cur: 'crystals', p: 60 },
+    { id: 'muenze',    name: 'Goldmünze',        cur: 'coins', p: 1e11 },
+    { id: 'totenkopf', name: 'Totenkopf',        cur: 'crystals', p: 150 },
+    { id: 'diamant',   name: 'Diamant',          cur: 'pearls', p: 200 },
+    { id: 'auge',      name: 'Wachendes Auge',   cur: 'crystals', p: 250 },
+    { id: 'krone',     name: 'Krone',            cur: 'coins', p: 1e15 },
+    { id: 'planet',    name: 'Planet',           cur: 'pearls', p: 350 },
+    { id: 'ufo',       name: 'UFO',              cur: 'pearls', p: 600 },
+    { id: 'kristall',  name: 'Urkristall',       ach: s => (s.dg && s.dg.best || 0) >= 50, achText: 'Etage 50 in der Tiefe' },
+  ],
+  fx: [
+    { id: 'std',       name: 'Keiner',           cur: 'free' },
+    { id: 'herzen',    name: 'Herzchen',         cur: 'coins', p: 1e5 },
+    { id: 'muenzen',   name: 'Münzregen',        cur: 'coins', p: 5e6 },
+    { id: 'blasen',    name: 'Blubberblasen',    cur: 'coins', p: 1e8 },
+    { id: 'blueten',   name: 'Kirschblüten',     cur: 'pearls', p: 50 },
+    { id: 'schnee',    name: 'Schneeflocken',    cur: 'crystals', p: 70 },
+    { id: 'noten',     name: 'Musiknoten',       cur: 'coins', p: 1e10 },
+    { id: 'konfetti',  name: 'Konfetti',         cur: 'pearls', p: 120 },
+    { id: 'flammen',   name: 'Flammen',          cur: 'crystals', p: 180 },
+    { id: 'blitze',    name: 'Blitze',           cur: 'crystals', p: 280 },
+    { id: 'feuerwerk', name: 'Feuerwerk',        cur: 'coins', p: 1e14 },
+    { id: 'runen',     name: 'Runenkreis',       cur: 'pearls', p: 300 },
+    { id: 'galaxie',   name: 'Galaxie',          cur: 'pearls', p: 700 },
+    { id: 'krone',     name: 'Königskrönung',    ach: s => Object.keys(s.achClaimed || {}).length >= 100, achText: '100 Erfolge abgeholt' },
+  ],
+  deko: [
+    { id: 'std',       name: 'Keine',            cur: 'free' },
+    { id: 'steg',      name: 'Holzsteg',         cur: 'coins', p: 3e4 },
+    { id: 'zwerg',     name: 'Gartenzwerg',      cur: 'coins', p: 8e5 },
+    { id: 'laternen',  name: 'Lichterkette',     cur: 'coins', p: 2e7 },
+    { id: 'fackeln',   name: 'Fackeln',          cur: 'crystals', p: 50 },
+    { id: 'flaggen',   name: 'Wimpelflaggen',    cur: 'coins', p: 5e9 },
+    { id: 'kiste',     name: 'Schatzkiste',      cur: 'pearls', p: 80 },
+    { id: 'bogen',     name: 'Blumenbogen',      cur: 'pearls', p: 160 },
+    { id: 'totem',     name: 'Fisch-Totem',      cur: 'crystals', p: 200 },
+    { id: 'kristalle', name: 'Kristallgarten',   cur: 'crystals', p: 320 },
+    { id: 'neon',      name: 'Neon-Schild',      cur: 'coins', p: 1e13 },
+    { id: 'leuchtturm', name: 'Mini-Leuchtturm', cur: 'pearls', p: 450 },
+    { id: 'statue',    name: 'Goldene Fischstatue', cur: 'coins', p: 1e18 },
+    { id: 'regenbogen', name: 'Regenbogen',      ach: s => (s.stats.rainbow || 0) >= 100, achText: '100 Regenbogen-Fische' },
+  ],
+};
+const COS_CATS = [['rod', 'Angel-Skins', 'rod'], ['bobber', 'Posen', 'target'], ['fx', 'Fang-Effekte', 'sparkle'], ['deko', 'Teich-Deko', 'a_forest']];
+
+// --- Automatik: ab Prestige freischaltbar (mit Abgrundkristallen) ---
+const AUTOMATIONS = [
+  { id: 'potions', name: 'Auto-Tränke',     icon: 'flask',   needP: 1, cost: 150, desc: 'Hält die gewählten Tränke aktiv: wird einer knapp, trinkt der Angler automatisch nach.' },
+  { id: 'cook',    name: 'Auto-Koch',       icon: 'pot',     needP: 1, cost: 200, desc: 'Kocht die gewählten Gerichte nach, sobald ihre Wirkung unter 5 Minuten fällt.' },
+  { id: 'exped',   name: 'Auto-Expedition', icon: 'compass', needP: 1, cost: 250, desc: 'Holt fertige Expeditionen ab und schickt denselben Fischer sofort wieder los.' },
+  { id: 'orders',  name: 'Auto-Lieferung',  icon: 'scroll',  needP: 1, cost: 150, desc: 'Liefert Aufträge, sobald die verlangten Fische im Inventar sind.' },
+  { id: 'claim',   name: 'Auto-Abholen',    icon: 'trophy',  needP: 1, cost: 200, desc: 'Holt Erfolge, Index- und Aufgaben-Belohnungen automatisch ab.' },
+  { id: 'gear',    name: 'Auto-Schmied',    icon: 'anvil',   needP: 2, cost: 400, desc: 'Verbessert alle 20 Sekunden die Ausrüstung aller Fischer (Level und Stufe), wenn genug da ist.' },
+  { id: 'hire',    name: 'Auto-Anwerbung',  icon: 'person',  needP: 2, cost: 400, desc: 'Stellt neue Fischer automatisch ein, sobald genug Coins da sind.' },
+];
+ACHIEVEMENTS.push(
+  A_('evo1',  'Erste Verwandlung', 'Entwickle einen Begleiter weiter', 1, s => Object.values(s.petEvo || {}).reduce((t, x) => t + x, 0), 1e9),
+  A_('evo5',  'Legendärer Freund', 'Bringe einen Begleiter auf die 5. Entwicklungsstufe', 1, s => Object.values(s.petEvo || {}).filter(x => x >= 4).length, 1e16),
+  A_('cos10', 'Modebewusst',       'Besitze 10 kosmetische Gegenstände', 10, s => Object.keys(s.cos && s.cos.own || {}).length, 1e8),
+  A_('cos40', 'Stilikone',         'Besitze 40 kosmetische Gegenstände', 40, s => Object.keys(s.cos && s.cos.own || {}).length, 1e15),
+  A_('auto3', 'Läuft von allein',  'Schalte 3 Automatiken frei', 3, s => Object.keys(s.auto && s.auto.own || {}).length, 1e13),
 );

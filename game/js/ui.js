@@ -73,13 +73,19 @@ const ICONS = {
 
 // Fenster-Gruppen: zusammengehörige Fenster teilen sich eine Navigation oben
 const UI_GROUPS = {
-  fisher:     { name: 'Fischer',      icon: 'person', items: [['fishers', 'Fischer', 'person'], ['enchant', 'Verzaubern', 'dice'], ['expedition', 'Expeditionen', 'compass'], ['pets', 'Begleiter', 'paw'], ['artifacts', 'Artefakte', 'relic']] },
-  upgrade:    { name: 'Upgrades',     icon: 'up',     items: [['upgrades', 'Upgrades', 'up'], ['skills', 'Fähigkeiten', 'skill'], ['prestige', 'Prestige', 'star']] },
-  inventory:  { name: 'Inventar',     icon: 'bag',    items: [['inventory', 'Fische', 'fishbig'], ['items', 'Items', 'bag'], ['kitchen', 'Küche', 'pot']] },
-  market:     { name: 'Markt',        icon: 'market', items: [['market', 'Fischmarkt', 'market'], ['orders', 'Aufträge', 'scroll']] },
+  // Fischer: alles rund um deine angestellten Fischer
+  fisher:     { name: 'Fischer',      icon: 'person', items: [['fishers', 'Fischer', 'person'], ['enchant', 'Verzaubern', 'dice'], ['expedition', 'Expeditionen', 'compass']] },
+  // Angler: du selbst – Begleiter, Fähigkeitenbaum, Spezialfähigkeiten, Aussehen
+  angler:     { name: 'Angler',       icon: 'rod',    items: [['pets', 'Begleiter', 'paw'], ['skills', 'Fähigkeiten', 'skill'], ['artifacts', 'Artefakte', 'relic'], ['cosmetics', 'Kosmetik', 'brush']] },
+  // Fortschritt: Upgrades, Automatik, Prestige
+  upgrade:    { name: 'Upgrades',     icon: 'up',     items: [['upgrades', 'Upgrades', 'up'], ['automation', 'Automatik', 'gear'], ['prestige', 'Prestige', 'star']] },
+  // Inventar & Markt: Fische, Items, Küche, Verkauf
+  inventory:  { name: 'Inventar',     icon: 'bag',    items: [['inventory', 'Fische', 'fishbig'], ['items', 'Items', 'bag'], ['kitchen', 'Küche', 'pot'], ['market', 'Fischmarkt', 'market'], ['orders', 'Aufträge', 'scroll']] },
   collection: { name: 'Sammlung',     icon: 'book',   items: [['index', 'Index', 'book'], ['trophy', 'Aquarium', 'aqua'], ['ach', 'Erfolge', 'trophy']] },
   quests:     { name: 'Aufgaben',     icon: 'scroll', items: [['quests', 'Aufgaben', 'scroll'], ['login', 'Login-Bonus', 'calendar']] },
-  social:     { name: 'Gemeinschaft', icon: 'users',  items: [['social', 'Gemeinschaft', 'users'], ['leader', 'Rangliste', 'podium'], ['boss', 'Weltboss', 'crystal'], ['dungeon', 'Die Tiefe', 'anchor']] },
+  // Abenteuer: zeitbegrenzte Herausforderungen
+  adventure:  { name: 'Abenteuer',    icon: 'swords', items: [['boss', 'Weltboss', 'crystal'], ['dungeon', 'Die Tiefe', 'anchor']] },
+  social:     { name: 'Gemeinschaft', icon: 'users',  items: [['social', 'Gemeinschaft', 'users'], ['leader', 'Rangliste', 'podium']] },
 };
 const UI_GROUP_OF = {}; for (const g in UI_GROUPS) UI_GROUPS[g].items.forEach(it => UI_GROUP_OF[it[0]] = g);
 
@@ -138,6 +144,7 @@ const UI = {
   // ---------- Aktionen ----------
   action(act, d) {
     if (act === 'b_buy') { Boss.buy(d.id); this.refreshAll(); return; }
+    if (act.startsWith('x_')) { Extras.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('d_')) { Dungeon.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('a_')) { Abil.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('f_')) { Features.action(act.slice(2), d); this.refreshAll(); return; }
@@ -380,7 +387,7 @@ const UI = {
         }
         let ups = 0; GEAR.forEach((g, si) => { if (canPayGear(S, gearNextCost(S, a, i, si))) ups++; });
         body += '<div class="card fisher"><img class="portrait" src="' + charIcon(fisherLook(a, i), 110) + '"><div class="info">' +
-          '<div class="name">' + def.name + '</div>' +
+          '<div class="name">' + def.name + '</div>' + (fsr.trait && TRAIT[fsr.trait] ? (() => { const T = TRAIT[fsr.trait], act = traitActive(T); return '<div class="trait' + (act ? ' on' : '') + '" title="' + T.text + (T.w || T.day ? (act ? ' – gerade aktiv!' : ' – gerade nicht aktiv') : '') + '"><i>' + ICONS[T.icon] + '</i><b>' + T.name + '</b><span>' + T.text + '</span><button class="tr-re" data-act="x_trait" data-a="' + a + '" data-i="' + i + '" title="Neue Persönlichkeit würfeln: ' + TRAIT_REROLL + ' Abgrundkristalle">' + ICONS.dice + '</button></div>'; })() : '') +
           '<div class="gear-mini">' + GEAR.map(g => { const x = fsr.gear[g.id]; return '<span class="gm t' + x.t + '" title="' + g.name + '"><img src="' + gearIcon(g.id, x.t, 40) + '"><b>+' + x.l + '</b></span>'; }).join('') + '</div>' +
           this.fisherStatsHtml(a, i) +
           '<button class="btn blue" data-act="gear" data-a="' + a + '" data-i="' + i + '">Ausrüstung' + (ups ? ' <span class="pillcount">' + ups + '</span>' : '') + '</button>' +
@@ -764,7 +771,7 @@ const UI = {
         '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
         '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
         '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
-        '<div class="hint small">Angel Tycoon v3.8.1 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="hint small">Angel Tycoon v3.9 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },
@@ -1243,7 +1250,7 @@ const UI = {
     const cl = countClaimables(S);
     const fb = Features.badges();
     this._pb = { enchant: S.pendingEnchant ? 1 : 0, ach: cl.ach, index: cl.idx, quests: cl.quests + (this.eventClaimable() ? 1 : 0), social: Social.badgeCount(), prestige: prestigeCheck(S).ok ? 1 : 0,
-      expedition: fb.expedition, login: fb.login, orders: fb.orders, skills: fb.skills, artifacts: Abil.badge(), dungeon: Dungeon.badge() };
+      expedition: fb.expedition, login: fb.login, orders: fb.orders, skills: fb.skills, artifacts: Abil.badge(), dungeon: Dungeon.badge(), pets: PETS.filter(P => canEvolvePet(S, P.id)).length };
     this.renderPotionHud();
     this.renderProfileCard();
     // kann man in diesem Gebiet etwas kaufen?

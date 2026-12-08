@@ -158,6 +158,7 @@ function onCatch(f0, n, res, pos, bob, manual, perfect, extra) {
     if (R >= 2 || manual || vr) addText(pos.x, pos.y - 110, vname + f.name + (n > 1 ? ' ×' + n : ''), vr === 1 ? '#ffd23a' : vr === 2 ? '#ff9ae8' : R === 6 ? '#c9a8ff' : rc.color, manual || vr ? 28 : 22, 1.6);
     if (vr) burst(pos.x, pos.y - 80, vr === 2 ? 40 : 18, vr === 2 ? ['#ff5a5a', '#ffd23a', '#5aff8a', '#5ac8ff', '#c85aff'] : ['#ffd23a', '#fff3b0', '#fff'], 200, 'star');
     if (perfect) addText(pos.x, pos.y - 145, 'PERFEKT!', '#ffef5a', 30, 1.4);
+    if (manual) Extras.catchFx(pos.x, pos.y, S.cos && S.cos.fx);
     if (res.sold) addText(pos.x + 40, pos.y - 80, '+' + fmt(res.value), '#ffd23a', 20, 1.2);
     if (extra.cloned) addText(pos.x - 45, pos.y - 85, 'Klon!', '#7affe0', 18, 1.1);
     if (extra.bonus && (manual || R >= 2)) addText(pos.x + 45, pos.y - 60, '+' + fmt(extra.bonus), '#ffd23a', 16, 1.0);
@@ -451,20 +452,23 @@ function render() {
   const pb = bobberPos(PLAYER_POS);
   const ps = V ? 'idle' : player.state;
   const ptip = playerTip(ps, player.t, t);
-  if (ps === 'wait' || ps === 'bite') { drawLine(ctx, ptip, pb, t); drawBobber(ctx, pb.x, pb.y, t, ps === 'bite'); }
+  const COS = Extras.cosOf(V);
+  if (ps === 'wait' || ps === 'bite') { drawLine(ctx, ptip, pb, t); Extras.drawBobber(ctx, pb.x, pb.y, t, ps === 'bite', COS.bobber); }
   else if (ps === 'cast') {
     const k = player.t / CAST_TIME;
-    if (k > 0.45) { const q = Math.min(1, (k - 0.45) / 0.55); const bx = ptip.x + (pb.x - ptip.x) * q, by = ptip.y + (pb.y - ptip.y) * q - Math.sin(q * Math.PI) * 90; drawLine(ctx, ptip, { x: bx, y: by }, t); drawBobber(ctx, bx, by, t, false); }
-    else { drawBobber(ctx, ptip.x, ptip.y + 22, t, false); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ptip.x, ptip.y); ctx.lineTo(ptip.x, ptip.y + 16); ctx.stroke(); }
+    if (k > 0.45) { const q = Math.min(1, (k - 0.45) / 0.55); const bx = ptip.x + (pb.x - ptip.x) * q, by = ptip.y + (pb.y - ptip.y) * q - Math.sin(q * Math.PI) * 90; drawLine(ctx, ptip, { x: bx, y: by }, t); Extras.drawBobber(ctx, bx, by, t, false, COS.bobber); }
+    else { Extras.drawBobber(ctx, ptip.x, ptip.y + 22, t, false, COS.bobber); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ptip.x, ptip.y); ctx.lineTo(ptip.x, ptip.y + 16); ctx.stroke(); }
   }
   ents.push({ y: PLAYER_POS.y, draw: () => {
-    drawChar(ctx, PLAYER_POS.x, PLAYER_POS.y, V ? lookFromApp(V.p.look) : getPlayerLook(), { facing: 0, t, scale: 1.08, rod: ptip, rodColor: (V ? lookFromApp(V.p.look) : getPlayerLook()).hatC || '#e8402a', rodBehind: ptip.x < PLAYER_POS.x + 5 });
+    drawChar(ctx, PLAYER_POS.x, PLAYER_POS.y, V ? lookFromApp(V.p.look) : getPlayerLook(), { facing: 0, t, scale: 1.08, rod: ptip, rodColor: Extras.rodColor(COS.rod) || (V ? lookFromApp(V.p.look) : getPlayerLook()).hatC || '#e8402a', rodBehind: ptip.x < PLAYER_POS.x + 5 });
+    Extras.drawRod(ctx, { x: PLAYER_POS.x + 7, y: PLAYER_POS.y - 24 }, ptip, COS.rod, t);
     textOutlined(ctx, V ? (V.p.name || 'Angler') : (S.playerName || 'Du'), PLAYER_POS.x, PLAYER_POS.y + 18, 16, '#ffef5a', 700);
     drawTitle(ctx, titleById(V ? V.p.title : S.title), PLAYER_POS.x, PLAYER_POS.y - 108, t, fx.particles);
     if (!V && ps === 'idle' && S.stats.manualCatches < 30) { ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 4); textOutlined(ctx, 'Klick auf den Teich zum Angeln!', PLAYER_POS.x, PLAYER_POS.y - 150 + Math.sin(t * 3) * 4, 18, '#ffffff', 700); ctx.globalAlpha = 1; }
     if (ps === 'bite') { const sc = 1 + Math.sin(t * 14) * 0.08; ctx.save(); ctx.translate(PLAYER_POS.x, PLAYER_POS.y - 150); ctx.scale(sc, sc); textOutlined(ctx, 'JETZT KLICKEN!', 0, 0, 24, '#ffdf3a', 700); ctx.restore(); }
   } });
   if (!V) (S.petsOn || []).forEach((id, k) => { const P = PET_POS[k] || PET_POS[0]; ents.push({ y: PLAYER_POS.y + P[1], draw: () => Features.drawPet(ctx, PLAYER_POS.x + P[0], PLAYER_POS.y + P[1], t + k * 1.3, id, P[2]) }); });
+  Extras.dekoEnts(ctx, COS.deko, t, ents);
   ents.sort((x, y) => x.y - y.y).forEach(e => e.draw());
   if (DG) Dungeon.draw(ctx, t);
   if (!V) Abil.draw(ctx, t);
@@ -557,4 +561,5 @@ function frame(now) {
   Abil.init();
   Upd.init();
   Dungeon.init();
+  Extras.init();
 })();

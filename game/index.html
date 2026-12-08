@@ -21,15 +21,15 @@
     <button id="ld-play">SPIELEN</button>
     <div id="ld-tip"></div>
   </div>
-  <div class="ld-version">v3.8.1</div>
+  <div class="ld-version">v3.9</div>
 </div>
 <div id="ui">
   <!-- untere Leiste -->
   <div id="bottom-bar">
     <button class="bar-btn" style="--acc:#ffb03a" data-act="open" data-p="grp:fisher"><i id="icon-fishers"></i><span class="lbl">Fischer</span><span id="badge-g-fisher" class="badge" style="display:none">!</span></button>
+    <button class="bar-btn" style="--acc:#c87aff" data-act="open" data-p="grp:angler"><i data-icon="rod"></i><span class="lbl">Angler</span><span id="badge-g-angler" class="badge" style="display:none">!</span></button>
     <button class="bar-btn" style="--acc:#6aff7a" data-act="open" data-p="grp:upgrade"><i data-icon="up"></i><span class="lbl">Upgrades</span><span id="badge-g-upgrade" class="badge" style="display:none">!</span></button>
     <button class="bar-btn" style="--acc:#e8b06a" data-act="open" data-p="grp:inventory"><i data-icon="bag"></i><span class="lbl">Inventar</span><span id="badge-g-inventory" class="badge" style="display:none">!</span></button>
-    <button class="bar-btn" style="--acc:#ffd23a" data-act="open" data-p="grp:market"><i data-icon="market"></i><span class="lbl">Markt</span><span id="badge-g-market" class="badge" style="display:none">!</span></button>
     <button class="bar-btn" style="--acc:#ff9a4a" data-act="open" data-p="grp:collection"><i data-icon="book"></i><span class="lbl">Sammlung</span><span id="badge-g-collection" class="badge" style="display:none">!</span></button>
   </div>
 
@@ -46,6 +46,7 @@
     <div id="side-btns">
       <button id="tele-btn" class="sq-btn tele" data-act="open" data-p="area" title="Teleporter"><i data-icon="portal"></i><span id="tele-num" class="tele-num">1</span><span id="badge-tele" class="badge" style="display:none">!</span><span id="tele-lbl" class="side-lbl">Teleporter</span></button>
       <button class="sq-btn" style="--acc:#6ab8ff" data-act="open" data-p="grp:quests" title="Aufgaben"><i data-icon="scroll"></i><span id="badge-g-quests" class="badge" style="display:none">!</span><span class="side-lbl">Aufgaben</span></button>
+      <button class="sq-btn" style="--acc:#ff5a7a" data-act="open" data-p="grp:adventure" title="Abenteuer"><i data-icon="swords"></i><span id="badge-g-adventure" class="badge" style="display:none">!</span><span class="side-lbl">Abenteuer</span></button>
       <button class="sq-btn" style="--acc:#ff9a4a" data-act="open" data-p="grp:social" title="Gemeinschaft"><i data-icon="users"></i><span id="badge-g-social" class="badge" style="display:none">!</span><span class="side-lbl">Gemeinschaft</span></button>
       <button class="sq-btn" style="--acc:#c8cee0" data-act="open" data-p="settings" title="Einstellungen"><i data-icon="gear"></i><span class="side-lbl">Optionen</span></button>
     </div>
@@ -78,6 +79,7 @@
 <script src="js/abilities.js"></script>
 <script src="js/updates.js"></script>
 <script src="js/dungeon.js"></script>
+<script src="js/extras.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

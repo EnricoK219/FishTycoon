@@ -208,6 +208,7 @@ const Dungeon = {
     const bob = bobberPos(PLAYER_POS); splash(bob.x, bob.y); flyFish(f, bob, PLAYER_POS);
     addText(PLAYER_POS.x, PLAYER_POS.y - 110, f.name, RARITIES[f.r].color, 26, 1.5);
     if (perfect) addText(PLAYER_POS.x, PLAYER_POS.y - 145, 'PERFEKT!', '#ffef5a', 30, 1.4);
+    Extras.catchFx(PLAYER_POS.x, PLAYER_POS.y, S.cos && S.cos.fx);
     if (first) { UI.toast(fishIcon(f, 48), 'Neuer Tiefsee-Fisch!', f.name + ' (' + RARITIES[f.r].name + ')', RARITIES[f.r].color); Sfx.play('legendary'); }
     else Sfx.play(perfect ? 'perfect' : 'catch');
     if (perfect) { R.perfects++; if (this.rel('stern') && R.perfects % 5 === 0 && R.hearts < this.maxHearts()) { R.hearts++; addText(PLAYER_POS.x, PLAYER_POS.y - 180, '+1 Leben (Seestern)', '#ff7a9a', 24, 1.5); } }

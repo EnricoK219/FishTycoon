@@ -31,7 +31,7 @@ const Features = {
     // Otter fängt selbst Fische
     if (!VISIT && petOn(S, 'otter') && S.pets.otter !== undefined) {
       this.otterT += dt;
-      if (this.otterT >= petOtterTime(S.pets.otter)) { this.otterT = 0; this.otterCatch(); }
+      if (this.otterT >= petOtterTime(S.pets.otter) / (1 + 0.35 * petStage(S, 'otter'))) { this.otterT = 0; this.otterCatch(); }
     }
     // fertige Expeditionen melden
     S.exped.forEach(X => { if (X.end <= Date.now() && !X.told) { X.told = true; UI.toast(ICONS.compass, 'Expedition zurück!', AREAS[X.a].fishers[X.i].name + ' ist von „' + EXPEDITIONS.find(e => e.id === X.e).name + '“ zurück – Beute abholen!', '#ffb03a'); } });
@@ -40,9 +40,9 @@ const Features = {
     this.renderChip();
   },
   otterCatch() {
-    const a = S.currentArea, f = rollFish(a, areaLuck(S, a)), vr = rollVariant(), res = addFish(S, f, 1, vr), drops = rollItems(S, a, 1);
+    const a = S.currentArea, n = petStage(S, 'otter') >= 3 ? 2 : 1, f = rollFish(a, areaLuck(S, a)), vr = rollVariant(), res = addFish(S, f, n, vr), drops = rollItems(S, a, 1);
     const P = PET_POS[Math.max(0, S.petsOn.indexOf('otter'))] || PET_POS[0], p = { x: PLAYER_POS.x + P[0], y: PLAYER_POS.y + P[1] };
-    onCatch(f, 1, res, p, { x: p.x + 40, y: p.y - 60 }, false, false, { drops, vr });
+    onCatch(f, n, res, p, { x: p.x + 40, y: p.y - 60 }, false, false, { drops, vr });
   },
   badges() {
     const now = Date.now();

@@ -38,7 +38,7 @@ function newState() {
     areaCaught: AREAS.map(() => 0),
     fishers: AREAS.map(() => [0, 1, 2, 3, 4, 5].map(newFisher)),
     upgrades: { luck: 0, speed: 0, double: 0, value: 0, offline: 0, autosell: 0, ultra: 0, variant: 0, manual: 0, perfect: 0, triple: 0, deep: 0, bonus: 0, quest: 0, hire: 0, goldval: 0, items: 0, potion: 0, mats: 0, smith: 0, clone: 0, dice: 0 },
-    exped: [], pets: {}, pet: '', login: { n: 0, last: '', streak: 0 }, trophies: [], xp: 0, skills: {}, market: null, orders: [], dishes: {}, petSlots: 1, petsOn: [], abil: {}, abEq: [], abCd: {}, abBuff: {}, dg: { keys: DG_DAILY_KEYS, keyDay: '', pearls: 0, best: 0, runs: 0, up: {}, caught: {} },
+    exped: [], pets: {}, pet: '', login: { n: 0, last: '', streak: 0 }, trophies: [], xp: 0, skills: {}, market: null, orders: [], dishes: {}, petSlots: 1, petsOn: [], abil: {}, abEq: [], abCd: {}, abBuff: {}, petEvo: {}, cos: { own: {}, rod: 'std', bobber: 'std', fx: 'std', deko: 'std' }, auto: { own: {}, on: {}, pots: { luck: true, coin: true, speed: true }, dishes: {} }, dg: { keys: DG_DAILY_KEYS, keyDay: '', pearls: 0, best: 0, runs: 0, up: {}, caught: {} },
     epochSeen: Date.now(), prestige: 0, crystals: 0, bossUp: {}, bossPend: {}, bossDone: {}, bossLog: [],
     bait: 0, crew: null, crewClaimed: {}, visitLog: {}, guestbook: [], visitors: [], trades: {}, duels: {},
     friends: {}, ev: { id: '', n: {} }, evHist: {}, evClaimed: {}, season: { id: '', c: 0, b: 0, bf: '', bv: 0 }, seasonPaid: '',
@@ -58,6 +58,7 @@ function newState() {
 function migrateState(s) {
   if (s.epochSeen === undefined) s.epochSeen = 1;   // alte Spielstände: vor jedem globalen Reset entstanden
   if (s.settings && s.settings.weatherFx === undefined) s.settings.weatherFx = true;   // v3.4.3
+  if (s.fishers) s.fishers.forEach(L => L.forEach(f => { if (f.hired && !f.trait) f.trait = randomTrait(); }));   // v3.9: Persönlichkeit nachrüsten
   if (!Array.isArray(s.petsOn)) s.petsOn = s.pet ? [s.pet] : [];   // v3.4: mehrere aktive Begleiter
   if (s.dish !== undefined) { if (s.dish && s.dish.until > Date.now()) { s.dishes = s.dishes || {}; s.dishes[s.dish.id] = Math.min(s.dish.until, Date.now() + DISH_MAX); } delete s.dish; }   // v3.3 → mehrere Gerichte
   const d = newState();
@@ -138,6 +139,7 @@ function fisherStat(s, area, slot, stat) {
   const fs = s.fishers[area][slot]; let v = 0;
   GEAR.forEach((g, si) => { if (g.stat === stat) { const x = fs.gear[g.id]; v += gearValue(si, x.t, x.l); } });
   if (fs.enchant) fs.enchant.lines.forEach(L => { if (L.s === stat) v += L.v; });
+  if (fs.trait) v += traitBonus(fs.trait, stat);
   return v;
 }
 function fisherInterval(s, area, slot) {
@@ -287,7 +289,7 @@ function hireFisher(s, area, slot) {
   const c = fisherCost(area, slot); const fs = s.fishers[area][slot];
   if (fs.hired || s.coins < c) return false;
   if (slot > 0 && !s.fishers[area][slot - 1].hired) return false;
-  s.coins -= c; fs.hired = true; s.stats.hired++;
+  s.coins -= c; fs.hired = true; s.stats.hired++; fs.trait = randomTrait();
   return true;
 }
 function gearNextCost(s, area, slot, si) {
@@ -704,7 +706,7 @@ function xbCalc(s) {
   const D = daytimeNow(now); for (const k in D.eff) add(k, D.eff[k]);
   for (const id in (s.dishes || {})) if (s.dishes[id] > now) { const d = DISHES.find(x => x.id === id); if (d) for (const k in d.eff) add(k, d.eff[k]); }
   for (const id in (s.skills || {})) { const K = SKILLS[id]; if (K) add(K.stat, K.per * s.skills[id]); }
-  (s.petsOn || []).forEach(id => { if (s.pets && s.pets[id] !== undefined) { const P = PETS.find(p => p.id === id); if (P && P.stat) add(P.stat, P.base + P.per * s.pets[id]); } });
+  (s.petsOn || []).forEach(id => { if (s.pets && s.pets[id] !== undefined) { const P = PETS.find(p => p.id === id), st = (s.petEvo && s.petEvo[id]) || 0; if (P && P.stat) add(P.stat, (P.base + P.per * s.pets[id]) * PET_EVO_MULT[st]); const E = PET_EVO[id] && PET_EVO[id].evo2; if (E && E.v[st]) add(E.stat, E.v[st]); } });
   for (const id in (s.abBuff || {})) if (s.abBuff[id] > now && typeof ABIL !== 'undefined' && ABIL[id] && ABIL[id].eff) { const m = abilMult(s, id); for (const k in ABIL[id].eff) add(k, ABIL[id].eff[k] * m); }
   (s.trophies || []).forEach(t => { if (t) { const pk = parseKey(t); if (pk.f) add('luck', trophyBonus(pk.f, pk.v)); } });
   return v;
@@ -897,4 +899,27 @@ function equipAbil(s, id) {
   const k = s.abEq.indexOf(id); if (k >= 0) { s.abEq.splice(k, 1); return true; }
   if (s.abEq.length >= abilSlots(s)) s.abEq.pop();
   s.abEq.push(id); return true;
+}
+
+
+// ============================================================
+//  v3.9 Logik: Persönlichkeiten & Begleiter-Evolution
+// ============================================================
+function randomTrait() { return FISHER_TRAITS[Math.floor(Math.random() * FISHER_TRAITS.length)].id; }
+let _traitEnv = { t: 0, w: '', d: '' };
+function traitEnv() { const n = Date.now(); if (n - _traitEnv.t > 2000) { _traitEnv = { t: n, w: weatherAt(n).W.id, d: daytimeNow().id }; } return _traitEnv; }
+function traitActive(T) { if (!T) return false; const E = traitEnv(); return (!T.w || T.w === E.w) && (!T.day || T.day === E.d); }
+function traitBonus(id, stat) { const T = TRAIT[id]; return T && T.eff[stat] && traitActive(T) ? T.eff[stat] : 0; }
+function petStage(s, id) { return (s.petEvo && s.petEvo[id]) || 0; }
+function canEvolvePet(s, id) {
+  const P = PETS.find(p => p.id === id), st = petStage(s, id); if (!P || s.pets[id] === undefined || s.pets[id] < PET_MAX || st >= PET_EVO_MAX) return false;
+  const C = petEvoCost(P, st); if (s.unlockedAreas <= C.area || s.coins < C.coins) return false;
+  for (const k in C.items) if ((s.items[k] || 0) < C.items[k]) return false;
+  return true;
+}
+function evolvePet(s, id) {
+  if (!canEvolvePet(s, id)) return false;
+  const P = PETS.find(p => p.id === id), C = petEvoCost(P, petStage(s, id));
+  s.coins -= C.coins; for (const k in C.items) removeItem(s, k, C.items[k]);
+  s.petEvo[id] = petStage(s, id) + 1; s.pets[id] = 0; xbInvalidate(); return true;
 }
