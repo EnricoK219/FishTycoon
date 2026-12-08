@@ -69,6 +69,7 @@ const Features = {
   forecastHtml() {
     let h = '<div class="wc-fc-t">Vorhersage</div>';
     for (let k = 1; k <= 5; k++) { const w = weatherAt(Date.now() + k * WEATHER_SLOT); h += '<div class="wc-fc-r"><span>' + new Date(w.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '</span><i>' + ICONS['w_' + w.W.icon] + '</i><b>' + weatherName(w.W, viewArea()) + '</b></div>'; }
+    h += X2.forecastHtml();
     return h + '<div class="wc-fc-t">Tageszeiten (1 Tag = 24 Min.)</div>' + DAYTIME.map(d => '<div class="wc-fc-r"><b>' + d.name + '</b><span>' + d.text + '</span></div>').join('');
   },
 

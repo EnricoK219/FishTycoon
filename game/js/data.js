@@ -1564,3 +1564,40 @@ ACHIEVEMENTS.push(
   A_('cos40', 'Stilikone',         'Besitze 40 kosmetische Gegenstände', 40, s => Object.keys(s.cos && s.cos.own || {}).length, 1e15),
   A_('auto3', 'Läuft von allein',  'Schalte 3 Automatiken frei', 3, s => Object.keys(s.auto && s.auto.own || {}).length, 1e13),
 );
+
+// ============================================================
+//  v4.0: Fischer-Stufen, Wetter-Ereignisse, Händler-Karawane, Prestige-Shop
+// ============================================================
+// --- Fischer sammeln Erfahrung: Stufe 1–50, auf 50 werden sie Meister ---
+const FISHER_MAX_LVL = 50;
+function fisherXpNeed(l) { return Math.round(30 * Math.pow(1.1, l)); }
+// --- Wetter-Ereignisse: für alle Spieler gleichzeitig, 10 Minuten, vorher angekündigt ---
+const WEVENT_SLOT = 45 * 60 * 1000, WEVENT_OFFSET = 20 * 60 * 1000, WEVENT_DUR = 10 * 60 * 1000, WEVENT_CHANCE = 0.4;
+const WEVENTS = [
+  { id: 'blutmond',  name: 'Blutmond',      color: '#ff3a4a', icon: 'moon',    text: 'Seltene Fische viel häufiger: +150% Glück',             eff: { luck: 1.5 } },
+  { id: 'gold',      name: 'Goldregen',     color: '#ffd23a', icon: 'coin',    text: 'Golden- und Regenbogen-Fische ×5',                       eff: { variant: 4 } },
+  { id: 'schwarm',   name: 'Fischschwarm',  color: '#5ac8ff', icon: 'fish',    text: 'Alle angeln doppelt so schnell',                          eff: { speed: 1 } },
+  { id: 'meteor',    name: 'Meteorschauer', color: '#c8a8ff', icon: 'star',    text: 'Meteore stürzen in den Teich und bringen seltene Fische', eff: { luck: 0.5 } },
+  { id: 'nordlicht', name: 'Nordlicht',     color: '#7affb8', icon: 'sparkle', text: '+200% Item-Fund und +50% Fischwert',                      eff: { items: 2, value: 0.5 } },
+];
+// --- Händler-Karawane: alle 90 Minuten für 25 Minuten am Teich ---
+const MERCHANT_SLOT = 90 * 60 * 1000, MERCHANT_STAY = 25 * 60 * 1000;
+// --- Prestige-Shop: Prestige-Punkte (15 für Prestige 1, 30 für Prestige 2) ---
+const PP_PER_PRESTIGE = [0, 15, 30];
+const PSHOP = [
+  { id: 'start',   name: 'Schnellstart',      icon: 'coin',    max: 3, cost: l => 3 + l * 2, desc: 'Startkapital nach Prestige ×10 pro Stufe' },
+  { id: 'jump',    name: 'Sprungbrett',       icon: 'portal',  max: 2, cost: l => 6 + l * 4, desc: 'Nach Prestige sind Bergsee (Stufe 1) und Korallenlagune (Stufe 2) schon frei' },
+  { id: 'crew',    name: 'Stammbelegschaft',  icon: 'person',  max: 3, cost: l => 3 + l * 2, desc: 'Nach Prestige sind die ersten 2 Fischer pro Stufe in den freien Gebieten schon angestellt' },
+  { id: 'keep',    name: 'Erbe der Upgrades', icon: 'up',      max: 5, cost: l => 3 + l * 2, desc: 'Behalte 10% deiner normalen Upgrade-Stufen pro Stufe' },
+  { id: 'stock',   name: 'Vorratskammer',     icon: 'flask',   max: 3, cost: l => 2 + l,     desc: 'Starte nach Prestige mit 5 Tränken jeder Sorte pro Stufe' },
+  { id: 'boost',   name: 'Prestige-Verstärker', icon: 'star',  max: 5, cost: l => 4 + l * 3, desc: 'Alle Prestige-Boni +10% stärker pro Stufe' },
+  { id: 'cryst',   name: 'Kristallader',      icon: 'crystal', max: 5, cost: l => 2 + l * 2, desc: '+10% Abgrundkristalle von Weltbossen pro Stufe' },
+  { id: 'wisdom',  name: 'Weisheit',          icon: 'skill',   max: 5, cost: l => 2 + l * 2, desc: '+20% Angler-Erfahrung pro Stufe' },
+];
+ACHIEVEMENTS.push(
+  A_('meister1', 'Lehrmeister',      'Bringe einen Fischer auf Stufe 50 (Meister)', 1, s => (s.fishers || []).reduce((t, L) => t + L.filter(f => f.hired && fisherLvl(f) >= FISHER_MAX_LVL).length, 0), 1e12),
+  A_('meister10', 'Akademie',        'Habe 10 Meister-Fischer', 10, s => (s.fishers || []).reduce((t, L) => t + L.filter(f => f.hired && fisherLvl(f) >= FISHER_MAX_LVL).length, 0), 1e16),
+  A_('wevent5', 'Sturmjäger',        'Erlebe 5 Wetter-Ereignisse', 5, s => Object.keys(s.weSeen || {}).length, 1e9),
+  A_('handel10', 'Stammkunde',       'Kaufe 10 Angebote bei der Händler-Karawane', 10, s => (s.stats.merchantBuys || 0), 1e10),
+  A_('pshop5', 'Erbe der Ahnen',     'Kaufe 5 Stufen im Prestige-Shop', 5, s => Object.values(s.pshop || {}).reduce((t, x) => t + x, 0), 1e14),
+);

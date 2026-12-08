@@ -80,7 +80,7 @@ const UI_GROUPS = {
   // Fortschritt: Upgrades, Automatik, Prestige
   upgrade:    { name: 'Upgrades',     icon: 'up',     items: [['upgrades', 'Upgrades', 'up'], ['automation', 'Automatik', 'gear'], ['prestige', 'Prestige', 'star']] },
   // Inventar & Markt: Fische, Items, Küche, Verkauf
-  inventory:  { name: 'Inventar',     icon: 'bag',    items: [['inventory', 'Fische', 'fishbig'], ['items', 'Items', 'bag'], ['kitchen', 'Küche', 'pot'], ['market', 'Fischmarkt', 'market'], ['orders', 'Aufträge', 'scroll']] },
+  inventory:  { name: 'Inventar',     icon: 'bag',    items: [['inventory', 'Fische', 'fishbig'], ['items', 'Items', 'bag'], ['kitchen', 'Küche', 'pot'], ['market', 'Fischmarkt', 'market'], ['merchant', 'Händler', 'cart'], ['orders', 'Aufträge', 'scroll']] },
   collection: { name: 'Sammlung',     icon: 'book',   items: [['index', 'Index', 'book'], ['trophy', 'Aquarium', 'aqua'], ['ach', 'Erfolge', 'trophy']] },
   quests:     { name: 'Aufgaben',     icon: 'scroll', items: [['quests', 'Aufgaben', 'scroll'], ['login', 'Login-Bonus', 'calendar']] },
   // Abenteuer: zeitbegrenzte Herausforderungen
@@ -144,6 +144,7 @@ const UI = {
   // ---------- Aktionen ----------
   action(act, d) {
     if (act === 'b_buy') { Boss.buy(d.id); this.refreshAll(); return; }
+    if (act.startsWith('y_')) { X2.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('x_')) { Extras.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('d_')) { Dungeon.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('a_')) { Abil.action(act.slice(2), d); this.refreshAll(); return; }
@@ -386,8 +387,8 @@ const UI = {
           return;
         }
         let ups = 0; GEAR.forEach((g, si) => { if (canPayGear(S, gearNextCost(S, a, i, si))) ups++; });
-        body += '<div class="card fisher"><img class="portrait" src="' + charIcon(fisherLook(a, i), 110) + '"><div class="info">' +
-          '<div class="name">' + def.name + '</div>' + (fsr.trait && TRAIT[fsr.trait] ? (() => { const T = TRAIT[fsr.trait], act = traitActive(T); return '<div class="trait' + (act ? ' on' : '') + '" title="' + T.text + (T.w || T.day ? (act ? ' – gerade aktiv!' : ' – gerade nicht aktiv') : '') + '"><i>' + ICONS[T.icon] + '</i><b>' + T.name + '</b><span>' + T.text + '</span><button class="tr-re" data-act="x_trait" data-a="' + a + '" data-i="' + i + '" title="Neue Persönlichkeit würfeln: ' + TRAIT_REROLL + ' Abgrundkristalle">' + ICONS.dice + '</button></div>'; })() : '') +
+        body += '<div class="card fisher' + (fisherLvl(fsr) >= FISHER_MAX_LVL ? ' master' : '') + '"><img class="portrait" src="' + charIcon(fisherLook(a, i), 110) + '"><div class="info">' +
+          '<div class="name">' + def.name + (fsr.hired && fisherLvl(fsr) >= FISHER_MAX_LVL ? ' <span class="mst-tag">★ Meister</span>' : '') + '</div>' + (fsr.hired ? X2.lvlHtml(fsr) : '') + (fsr.trait && TRAIT[fsr.trait] ? (() => { const T = TRAIT[fsr.trait], act = traitActive(T); return '<div class="trait' + (act ? ' on' : '') + '" title="' + T.text + (T.w || T.day ? (act ? ' – gerade aktiv!' : ' – gerade nicht aktiv') : '') + '"><i>' + ICONS[T.icon] + '</i><b>' + T.name + '</b><span>' + T.text + '</span><button class="tr-re" data-act="x_trait" data-a="' + a + '" data-i="' + i + '" title="Neue Persönlichkeit würfeln: ' + TRAIT_REROLL + ' Abgrundkristalle">' + ICONS.dice + '</button></div>'; })() : '') +
           '<div class="gear-mini">' + GEAR.map(g => { const x = fsr.gear[g.id]; return '<span class="gm t' + x.t + '" title="' + g.name + '"><img src="' + gearIcon(g.id, x.t, 40) + '"><b>+' + x.l + '</b></span>'; }).join('') + '</div>' +
           this.fisherStatsHtml(a, i) +
           '<button class="btn blue" data-act="gear" data-a="' + a + '" data-i="' + i + '">Ausrüstung' + (ups ? ' <span class="pillcount">' + ups + '</span>' : '') + '</button>' +
@@ -678,11 +679,11 @@ const UI = {
     prestige() {
       const p = S.prestige || 0, C = prestigeCheck(S), R = C.R, B = PRESTIGE_BOOST;
       if (C.max) {
-        const bl = [['Fischwert', '+' + Math.round(p * B.value * 100) + '%'], ['Glück', '+' + Math.round(p * B.luck * 100) + '%'], ['Tempo', '+' + Math.round(p * B.speed * 100) + '%'], ['Item-Fund', '+' + Math.round(p * B.items * 100) + '%']];
+        const bl = [['Fischwert', '+' + Math.round(presM(S) * B.value * 100) + '%'], ['Glück', '+' + Math.round(presM(S) * B.luck * 100) + '%'], ['Tempo', '+' + Math.round(presM(S) * B.speed * 100) + '%'], ['Item-Fund', '+' + Math.round(presM(S) * B.items * 100) + '%']];
         return { title: 'Prestige', body: '<div class="pr-head"><div class="pr-stars">' + ICONS.star + '<b>' + p + '</b></div><div class="grow"><div class="pr-title">Prestige ' + p + ' erreicht!</div><div class="sub">Du hast die höchste Prestige-Stufe erreicht – Glückwunsch, Meister der Welten!</div></div></div>' +
           '<div class="pr-box next"><div class="section-title" style="margin-top:0">Deine dauerhaften Boni</div>' + bl.map(r => '<div class="pr-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div>' };
       }
-      const boost = q => [['Fischwert', '+' + Math.round(q * B.value * 100) + '%'], ['Glück', '+' + Math.round(q * B.luck * 100) + '%'], ['Tempo', '+' + Math.round(q * B.speed * 100) + '%'], ['Item-Fund', '+' + Math.round(q * B.items * 100) + '%']];
+      const boost = q => [['Fischwert', '+' + Math.round(q * (1 + 0.1 * psl(S, 'boost')) * B.value * 100) + '%'], ['Glück', '+' + Math.round(q * (1 + 0.1 * psl(S, 'boost')) * B.luck * 100) + '%'], ['Tempo', '+' + Math.round(q * (1 + 0.1 * psl(S, 'boost')) * B.speed * 100) + '%'], ['Item-Fund', '+' + Math.round(q * (1 + 0.1 * psl(S, 'boost')) * B.items * 100) + '%']];
       let body = '<div class="pr-head"><div class="pr-stars">' + ICONS.star + '<b>' + p + '</b></div><div class="grow"><div class="pr-title">Prestige ' + p + '</div><div class="sub">Setze deinen Fortschritt zurück und starte mit dauerhaften Boni neu. Jede Stufe wird teurer – und stärker.</div></div></div>';
       body += '<div class="pr-cols"><div class="pr-box"><div class="section-title" style="margin-top:0">Aktuelle Boni</div>' + boost(p).map(r => '<div class="pr-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div>' +
         '<div class="pr-box next"><div class="section-title" style="margin-top:0">Nach Prestige ' + (p + 1) + '</div>' + boost(p + 1).map(r => '<div class="pr-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '<div class="pr-row"><span>Startkapital</span><b>' + fmt(prestigeStartCoins(p + 1)) + ' Coins</b></div></div></div>';
@@ -692,7 +693,7 @@ const UI = {
         req(S.coins >= R.coins, 'Coins', S.coins, R.coins, ICONS.coin) +
         Object.keys(R.items).map(id => req((S.items[id] || 0) >= R.items[id], ITEMS[id].name, S.items[id] || 0, R.items[id], '<img src="' + itemIcon(id, 32) + '">')).join('');
       body += '<div class="pr-cols"><div class="pr-box lose"><div class="section-title" style="margin-top:0">Wird zurückgesetzt</div><div class="sub">Coins, Fisch-Inventar, alle Items & Tränke, Fischer & Ausrüstung, normale Upgrades (Auto-Verkauf bleibt), Gebiete (zurück zum Waldteich)</div></div>' +
-        '<div class="pr-box keep"><div class="section-title" style="margin-top:0">Bleibt erhalten</div><div class="sub">Index & entdeckte Fische, Sammlungs-Boni, Erfolge & Titel, Statistiken, <b>Verzauberungen der Angeln</b>, Abgrundkristalle & Kristall-Upgrades, Freunde, Verein, Aufgaben</div></div></div>';
+        '<div class="pr-box keep"><div class="section-title" style="margin-top:0">Bleibt erhalten</div><div class="sub">Index & entdeckte Fische, Sammlungs-Boni, Erfolge & Titel, Statistiken, <b>Verzauberungen der Angeln</b>, Abgrundkristalle & Kristall-Upgrades, <b>Fischer-Stufen & Persönlichkeiten</b>, Prestige-Shop, Freunde, Verein, Aufgaben</div></div></div>';
       body += '<div class="pr-go">' + (C.ok ? '<button class="btn ' + (this.prConfirm ? 'red' : 'gold') + ' big" data-act="doPrestige">' + (this.prConfirm ? 'Wirklich zurücksetzen? Nochmal klicken!' : ICONS.star + ' Prestige ' + (p + 1) + ' durchführen') + '</button>' : '<button class="btn grey big disabled">Voraussetzungen noch nicht erfüllt</button>') + '</div>';
       return { title: 'Prestige', body };
     },
@@ -1251,7 +1252,7 @@ const UI = {
     const cl = countClaimables(S);
     const fb = Features.badges();
     this._pb = { enchant: S.pendingEnchant ? 1 : 0, ach: cl.ach, index: cl.idx, quests: cl.quests + (this.eventClaimable() ? 1 : 0), social: Social.badgeCount(), prestige: prestigeCheck(S).ok ? 1 : 0,
-      expedition: fb.expedition, login: fb.login, orders: fb.orders, skills: fb.skills, artifacts: Abil.badge(), dungeon: Dungeon.badge(), pets: PETS.filter(P => canEvolvePet(S, P.id)).length };
+      expedition: fb.expedition, login: fb.login, orders: fb.orders, skills: fb.skills, artifacts: Abil.badge(), dungeon: Dungeon.badge(), merchant: X2.badge(), pets: PETS.filter(P => canEvolvePet(S, P.id)).length };
     this.renderPotionHud();
     this.renderProfileCard();
     // kann man in diesem Gebiet etwas kaufen?

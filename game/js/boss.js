@@ -124,7 +124,7 @@ const Boss = {
       const killed = !!M.killed || st.total >= st.hp, rank = st.list.findIndex(x => x.id === S.playerId) + 1, R = BOSS_REWARD[c.kind];
       let cr = R.base + Math.min(M.d, BOSS_HP[c.kind] * 4) / R.per;
       if (rank >= 1 && rank <= 3 && st.n > 1) cr += R.top[rank - 1];
-      cr = Math.max(1, Math.round(cr * (killed ? 1 : 0.25) * (1 + bossUpl('sammler') * 0.05)));
+      cr = Math.max(1, Math.round(cr * (killed ? 1 : 0.25) * (1 + bossUpl('sammler') * 0.05) * (1 + psl(S, 'cryst') * 0.1)));
       S.crystals += cr; S.stats.crystalsTotal += cr; S.stats.bossFights++;
       const items = {}, ar = Math.min(AREAS.length - 1, S.unlockedAreas - 1);
       let coins = 0;

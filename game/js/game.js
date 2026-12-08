@@ -204,6 +204,7 @@ function stepFishers(dt) {
         if (dbl) questEvent(S, 'double', 1);
         const vr = rollVariant();
         const res = addFish(S, f, n, vr);
+        X2.fisherXp(a, i, f);
         const bonus = Math.round(fishValue(S, f, vr) * n * fisherCoinBonus(S, a, i));
         if (bonus > 0) { earn(S, bonus); questEvent(S, 'bonus', bonus); }
         const drops = rollItems(S, a, 1 + fisherStat(S, a, i, 'items'));
@@ -282,6 +283,8 @@ canvas.addEventListener('pointerdown', e => {
   Sfx.init();
   if (fx.rare) { if (fx.rare.t > 0.8) fx.rare = null; return; }
   const w = toWorld(e.clientX, e.clientY);
+  // Händler-Wagen anklicken
+  if (!VISIT && !Dungeon.run && merchantAt(Date.now()) && Math.abs(w.x - X2.WX) < 70 && w.y > X2.WY - 100 && w.y < X2.WY + 45) { UI.open('merchant'); return; }
   // Fischer/Schilder anklicken -> Fischer-Menü
   for (let i = 0; i < 6 && !Dungeon.run; i++) {
     const p = fisherPos(i);
@@ -435,12 +438,16 @@ function render() {
       let avgL = 0, minT = 9; GEAR.forEach(g => { avgL += G[g.id].l; minT = Math.min(minT, G[g.id].t); }); avgL = Math.round(avgL / 6);
       const er = fsr.enchant ? fsr.enchant.r : -1;
       if (er >= 0) emitAura(fx.particles, p, tip, er, t, frameDt);
+      const flv = fisherLvl(fsr), master = flv >= FISHER_MAX_LVL;
       ents.push({ y: p.y, draw: () => {
+        if (master) X2.drawMasterBack(ctx, p, t + i);
         if (er >= 0) drawAuraBack(ctx, p, er, t + i);
         drawChar(ctx, p.x, p.y, fisherLook(a, i, fsr.gear), { facing, t, seed: i, rod: tip, rodColor: ROD_COLORS[a][G.rod.t] });
         if (er >= 0) drawAuraFront(ctx, p, tip, facing, er, t + i);
         drawStars(ctx, p.x, p.y - 128, minT + 1, TIER_COLORS[minT]);
         textOutlined(ctx, '+' + avgL, p.x, p.y + 16, 14, '#ffffff', 700);
+        textOutlined(ctx, master ? 'MEISTER' : 'Lv ' + flv, p.x, p.y + 31, master ? 13 : 12, master ? '#ffd23a' : '#9adcff', 800);
+        if (master) X2.drawMasterFront(ctx, p, t + i);
       } });
     } else if (!V) {
       const next = i === 0 || S.fishers[a][i - 1].hired;
@@ -469,10 +476,12 @@ function render() {
   } });
   if (!V) (S.petsOn || []).forEach((id, k) => { const P = PET_POS[k] || PET_POS[0]; ents.push({ y: PLAYER_POS.y + P[1], draw: () => Features.drawPet(ctx, PLAYER_POS.x + P[0], PLAYER_POS.y + P[1], t + k * 1.3, id, P[2]) }); });
   Extras.dekoEnts(ctx, COS.deko, t, ents);
+  if (!DG) ents.push({ y: X2.WY, draw: () => X2.drawWagon(ctx, t) });
   ents.sort((x, y) => x.y - y.y).forEach(e => e.draw());
   if (DG) Dungeon.draw(ctx, t);
   if (!V) Abil.draw(ctx, t);
   if (!DG) Features.drawSky(ctx, t);
+  if (!DG) X2.drawSky(ctx, t);
 
   // fliegende Fische
   fx.flights.forEach(fl => {
@@ -562,4 +571,5 @@ function frame(now) {
   Upd.init();
   Dungeon.init();
   Extras.init();
+  X2.init();
 })();

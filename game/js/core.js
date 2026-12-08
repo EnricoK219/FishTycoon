@@ -38,7 +38,7 @@ function newState() {
     areaCaught: AREAS.map(() => 0),
     fishers: AREAS.map(() => [0, 1, 2, 3, 4, 5].map(newFisher)),
     upgrades: { luck: 0, speed: 0, double: 0, value: 0, offline: 0, autosell: 0, ultra: 0, variant: 0, manual: 0, perfect: 0, triple: 0, deep: 0, bonus: 0, quest: 0, hire: 0, goldval: 0, items: 0, potion: 0, mats: 0, smith: 0, clone: 0, dice: 0 },
-    exped: [], pets: {}, pet: '', login: { n: 0, last: '', streak: 0 }, trophies: [], xp: 0, skills: {}, market: null, orders: [], dishes: {}, petSlots: 1, petsOn: [], abil: {}, abEq: [], abCd: {}, abBuff: {}, petEvo: {}, cos: { own: {}, rod: 'std', bobber: 'std', fx: 'std', deko: 'std' }, auto: { own: {}, on: {}, pots: { luck: true, coin: true, speed: true }, dishes: {} }, dg: { keys: DG_DAILY_KEYS, keyDay: '', pearls: 0, best: 0, runs: 0, up: {}, caught: {} },
+    exped: [], pets: {}, pet: '', login: { n: 0, last: '', streak: 0 }, trophies: [], xp: 0, skills: {}, market: null, orders: [], dishes: {}, petSlots: 1, petsOn: [], abil: {}, abEq: [], abCd: {}, abBuff: {}, pp: 0, pshop: {}, weSeen: {}, merchant: { slot: '', bought: {} }, petEvo: {}, cos: { own: {}, rod: 'std', bobber: 'std', fx: 'std', deko: 'std' }, auto: { own: {}, on: {}, pots: { luck: true, coin: true, speed: true }, dishes: {} }, dg: { keys: DG_DAILY_KEYS, keyDay: '', pearls: 0, best: 0, runs: 0, up: {}, caught: {} },
     epochSeen: Date.now(), prestige: 0, crystals: 0, bossUp: {}, bossPend: {}, bossDone: {}, bossLog: [],
     bait: 0, crew: null, crewClaimed: {}, visitLog: {}, guestbook: [], visitors: [], trades: {}, duels: {},
     friends: {}, ev: { id: '', n: {} }, evHist: {}, evClaimed: {}, season: { id: '', c: 0, b: 0, bf: '', bv: 0 }, seasonPaid: '',
@@ -46,7 +46,7 @@ function newState() {
     indexClaimed: {},
     discoveryClaimed: {},
     achClaimed: {},
-    stats: { abilRolls: 0, abilUses: 0, expeditions: 0, ordersDone: 0, dishes: 0, loginClaims: 0, prestiges: 0, bossKills: 0, megaKills: 0, bossFights: 0, crystalsTotal: 0, bossDmg: 0, likes: 0, duelsWon: 0, duelsPlayed: 0, tradesDone: 0, baitsGiven: 0, crewJoined: 0, eventsDone: 0, seasonTop10: 0, seasonWins: 0, totalCaught: 0, coinsEarned: 0, fishSold: 0, manualCatches: 0, perfect: 0,
+    stats: { merchantBuys: 0, abilRolls: 0, abilUses: 0, expeditions: 0, ordersDone: 0, dishes: 0, loginClaims: 0, prestiges: 0, bossKills: 0, megaKills: 0, bossFights: 0, crystalsTotal: 0, bossDmg: 0, likes: 0, duelsWon: 0, duelsPlayed: 0, tradesDone: 0, baitsGiven: 0, crewJoined: 0, eventsDone: 0, seasonTop10: 0, seasonWins: 0, totalCaught: 0, coinsEarned: 0, fishSold: 0, manualCatches: 0, perfect: 0,
              rarity: RARITIES.map(() => 0), hired: 0, gearUps: 0, tierUps: 0, maxGearLevel: 0,
              potionsUsed: 0, itemsFound: 0, dailyDone: 0, weeklyDone: 0, playTime: 0, enchantRolls: 0, bestEnchant: -1, golden: 0, rainbow: 0 },
     settings: { sound: true, music: true, shake: true, musicVol: 0.5, sfxVol: 0.8, animFrom: 5, fisherVol: 0.4, weatherFx: true, toasts: true },
@@ -59,6 +59,7 @@ function migrateState(s) {
   if (s.epochSeen === undefined) s.epochSeen = 1;   // alte Spielstände: vor jedem globalen Reset entstanden
   if (s.settings && s.settings.weatherFx === undefined) s.settings.weatherFx = true;   // v3.4.3
   if (s.settings && s.settings.toasts === undefined) s.settings.toasts = true;
+  if (s.pp === undefined) s.pp = PP_PER_PRESTIGE.slice(1, (s.prestige || 0) + 1).reduce((t, x) => t + x, 0);   // v4.0: Prestige-Punkte nachträglich
   if (s.fishers) s.fishers.forEach(L => L.forEach(f => { if (f.hired && !f.trait) f.trait = randomTrait(); }));   // v3.9: Persönlichkeit nachrüsten
   if (!Array.isArray(s.petsOn)) s.petsOn = s.pet ? [s.pet] : [];   // v3.4: mehrere aktive Begleiter
   if (s.dish !== undefined) { if (s.dish && s.dish.until > Date.now()) { s.dishes = s.dishes || {}; s.dishes[s.dish.id] = Math.min(s.dish.until, Date.now() + DISH_MAX); } delete s.dish; }   // v3.3 → mehrere Gerichte
@@ -114,9 +115,9 @@ function indexMilestonesClaimed(s, area) {
   return n;
 }
 function areaLuck(s, area) {
-  return (1 + s.upgrades.luck * 0.08) * (s.discoveryClaimed[area] ? 1 + DISCOVERY_LUCK : 1) * (s.rainbowClaimed[area] ? 1 + RAINBOW_SET_LUCK : 1) * potionMult(s, 'luck') * (1 + titleBonus(s, 'luck')) * (s.bait > 0 ? 1 + BAIT_LUCK : 1) * (1 + crewLuck(s)) * (1 + (s.prestige || 0) * PRESTIGE_BOOST.luck) * (1 + bossUpl('koeder', s) * 0.02) * (1 + xb(s, 'luck'));
+  return (1 + s.upgrades.luck * 0.08) * (s.discoveryClaimed[area] ? 1 + DISCOVERY_LUCK : 1) * (s.rainbowClaimed[area] ? 1 + RAINBOW_SET_LUCK : 1) * potionMult(s, 'luck') * (1 + titleBonus(s, 'luck')) * (s.bait > 0 ? 1 + BAIT_LUCK : 1) * (1 + crewLuck(s)) * (1 + presM(s) * PRESTIGE_BOOST.luck) * (1 + bossUpl('koeder', s) * 0.02) * (1 + xb(s, 'luck'));
 }
-function speedMult(s) { return 1 / Math.pow(0.97, s.upgrades.speed) * potionMult(s, 'speed') * (1 + titleBonus(s, 'speed')) * (1 + (s.prestige || 0) * PRESTIGE_BOOST.speed) * (1 + xb(s, 'speed')); }
+function speedMult(s) { return 1 / Math.pow(0.97, s.upgrades.speed) * potionMult(s, 'speed') * (1 + titleBonus(s, 'speed')) * (1 + presM(s) * PRESTIGE_BOOST.speed) * (1 + xb(s, 'speed')); }
 function doubleChance(s) { return s.upgrades.double * 0.02 + bossUpl('netz', s) * 0.01; }
 function tripleChance(s) { return upl('triple', s) * 0.01; }
 function potionDuration(s) { return POTION_DURATION * (1 + upl('potion', s) * 0.1); }
@@ -124,7 +125,7 @@ function diceLuck(s, id) { return ITEMS[id].luck * (1 + upl('dice', s) * 0.05); 
 function questCoins(s, q) { return Math.round(q.coins * (1 + upl('quest', s) * 0.1)); }
 function fishValue(s, f, v) {
   return Math.round(fishBaseValue(f) * (1 + s.upgrades.value * 0.12) * (v ? VARIANTS[v].mult * (1 + upl('goldval', s) * 0.1) : 1) *
-         (1 + INDEX_BONUS_PER * indexMilestonesClaimed(s, f.area)) * (s.goldClaimed[f.area] ? 1 + GOLD_SET_BONUS : 1) * potionMult(s, 'coin') * (1 + titleBonus(s, 'coins')) * (1 + (s.prestige || 0) * PRESTIGE_BOOST.value) * (1 + xb(s, 'value')));
+         (1 + INDEX_BONUS_PER * indexMilestonesClaimed(s, f.area)) * (s.goldClaimed[f.area] ? 1 + GOLD_SET_BONUS : 1) * potionMult(s, 'coin') * (1 + titleBonus(s, 'coins')) * (1 + presM(s) * PRESTIGE_BOOST.value) * (1 + xb(s, 'value')));
 }
 // Inventar-Schlüssel: "rotauge" (normal), "rotauge@g" (golden), "rotauge@r" (regenbogen)
 function invKey(id, v) { return v ? id + '@' + VARIANTS[v].id : id; }
@@ -141,6 +142,8 @@ function fisherStat(s, area, slot, stat) {
   GEAR.forEach((g, si) => { if (g.stat === stat) { const x = fs.gear[g.id]; v += gearValue(si, x.t, x.l); } });
   if (fs.enchant) fs.enchant.lines.forEach(L => { if (L.s === stat) v += L.v; });
   if (fs.trait) v += traitBonus(fs.trait, stat);
+  if (fs.trait2) v += traitBonus(fs.trait2, stat);
+  const lv = fisherLvl(fs); if (stat === 'speed' || stat === 'luck') v += lv * 0.01; if (stat === 'coins' && lv >= FISHER_MAX_LVL) v += 0.1;
   return v;
 }
 function fisherInterval(s, area, slot) {
@@ -183,7 +186,7 @@ function itemQuest(s, id, n) {
 function addItem(s, id, n) { s.items[id] = (s.items[id] || 0) + n; }
 function removeItem(s, id, n) { s.items[id] = (s.items[id] || 0) - n; if (s.items[id] <= 0) delete s.items[id]; }
 function rollItems(s, area, mult) {
-  mult *= (1 + titleBonus(s, 'items')) * (1 + upl('items', s) * 0.04) * (1 + (s.prestige || 0) * PRESTIGE_BOOST.items) * (1 + xb(s, 'items'));
+  mult *= (1 + titleBonus(s, 'items')) * (1 + upl('items', s) * 0.04) * (1 + presM(s) * PRESTIGE_BOOST.items) * (1 + xb(s, 'items'));
   const out = [], mm = 1 + upl('mats', s) * 0.05;
   if (Math.random() < DROP.mat * mult * mm) out.push('mat_' + area);
   if (Math.random() < DROP.tmat * mult * mm) out.push('tmat_' + area);
@@ -290,7 +293,7 @@ function hireFisher(s, area, slot) {
   const c = fisherCost(area, slot); const fs = s.fishers[area][slot];
   if (fs.hired || s.coins < c) return false;
   if (slot > 0 && !s.fishers[area][slot - 1].hired) return false;
-  s.coins -= c; fs.hired = true; s.stats.hired++; fs.trait = randomTrait();
+  s.coins -= c; fs.hired = true; s.stats.hired++; if (!fs.trait) fs.trait = randomTrait();
   return true;
 }
 function gearNextCost(s, area, slot, si) {
@@ -469,6 +472,7 @@ function simulateOffline(s, seconds) {
       if (!fs.hired || fisherAway(s, a, i)) return;
       const events = seconds / fisherInterval(s, a, i);
       const catches = events * (1 + doubleChance(s) + 2 * tripleChance(s) + fisherClone(s, a, i));
+      fisherGainXp(s.fishers[a][i], events * 1.4);
       const ch = rarityChances(fisherLuck(s, a, i));
       bonusCoins += catches * expectedFishValue(s, a, fisherLuck(s, a, i)) * fisherCoinBonus(s, a, i);
       questEvent(s, 'clone', randRound(events * fisherClone(s, a, i))); questEvent(s, 'double', randRound(events * doubleChance(s)));
@@ -479,7 +483,7 @@ function simulateOffline(s, seconds) {
           if (n > 0) { result[f.id] = (result[f.id] || 0) + n; total += n; }
         });
       });
-      const im = (1 + fisherStat(s, a, i, 'items')) * (1 + titleBonus(s, 'items')) * (1 + upl('items', s) * 0.04) * (1 + (s.prestige || 0) * PRESTIGE_BOOST.items) * (1 + xb(s, 'items')), mm = 1 + upl('mats', s) * 0.05;
+      const im = (1 + fisherStat(s, a, i, 'items')) * (1 + titleBonus(s, 'items')) * (1 + upl('items', s) * 0.04) * (1 + presM(s) * PRESTIGE_BOOST.items) * (1 + xb(s, 'items')), mm = 1 + upl('mats', s) * 0.05;
       const drop = (id, p) => { const n = randRound(events * p * im); if (n > 0) items[id] = (items[id] || 0) + n; };
       const dw = DICE_AREA_WEIGHTS[a], dt = dw.reduce((x, y) => x + y, 0);
       DICE.forEach((d, k) => drop(d.id, DROP.dice * dw[k] / dt));
@@ -665,14 +669,16 @@ function prestigeCheck(s) {
 }
 function doPrestige(s) {
   if (!prestigeCheck(s).ok) return false;
-  const d = newState(), keepEnchant = s.fishers.map(L => L.map(f => f.enchant || null));
+  const d = newState(), keepEnchant = s.fishers.map(L => L.map(f => f.enchant || null)), keepF = s.fishers.map(L => L.map(f => ({ xp: f.xp || 0, trait: f.trait, trait2: f.trait2 }))), oldUp = Object.assign({}, s.upgrades);
   s.prestige = (s.prestige || 0) + 1; s.stats.prestiges++;
-  s.coins = prestigeStartCoins(s.prestige);
+  s.coins = prestigeStartCoins(s.prestige) * Math.pow(10, psl(s, 'start')) + (psl(s, 'start') ? 50000 : 0);
+  s.pp = (s.pp || 0) + (PP_PER_PRESTIGE[s.prestige] || 30);
   s.inventory = {}; s.locked = {}; s.items = {};
   for (const e in s.potions) s.potions[e] = 0;
-  s.fishers = d.fishers; s.fishers.forEach((L, a) => L.forEach((f, i) => { if (keepEnchant[a] && keepEnchant[a][i]) f.enchant = keepEnchant[a][i]; }));
+  s.fishers = d.fishers; s.fishers.forEach((L, a) => L.forEach((f, i) => { if (keepEnchant[a] && keepEnchant[a][i]) f.enchant = keepEnchant[a][i]; const K = keepF[a] && keepF[a][i]; if (K) { f.xp = K.xp; f.trait = K.trait; f.trait2 = K.trait2; } }));
   const as = s.upgrades.autosell; s.upgrades = d.upgrades; s.upgrades.autosell = as;
   s.unlockedAreas = 1; s.currentArea = 0; s.areaCaught = d.areaCaught.slice(); s.upgNotified = {}; s.exped = []; s.orders = []; s.market = null;
+  pshopApply(s, oldUp);
   return true;
 }
 
@@ -705,6 +711,7 @@ function xbCalc(s) {
   const now = Date.now();
   const W = weatherAt(now).W; for (const k in W.eff) add(k, W.eff[k]);
   const D = daytimeNow(now); for (const k in D.eff) add(k, D.eff[k]);
+  const WE = wEventAt(now); if (WE) for (const k in WE.E.eff) add(k, WE.E.eff[k]);
   for (const id in (s.dishes || {})) if (s.dishes[id] > now) { const d = DISHES.find(x => x.id === id); if (d) for (const k in d.eff) add(k, d.eff[k]); }
   for (const id in (s.skills || {})) { const K = SKILLS[id]; if (K) add(K.stat, K.per * s.skills[id]); }
   (s.petsOn || []).forEach(id => { if (s.pets && s.pets[id] !== undefined) { const P = PETS.find(p => p.id === id), st = (s.petEvo && s.petEvo[id]) || 0; if (P && P.stat) add(P.stat, (P.base + P.per * s.pets[id]) * PET_EVO_MULT[st]); const E = PET_EVO[id] && PET_EVO[id].evo2; if (E && E.v[st]) add(E.stat, E.v[st]); } });
@@ -778,7 +785,7 @@ function skillPoints(s) { return anglerLevel(s) + (s.prestige || 0) * 5; }
 function skillSpent(s) { return Object.values(s.skills || {}).reduce((t, x) => t + x, 0); }
 function skillUnlocked(s, K) { if (K.idx === 0) return true; const b = SKILL_BRANCHES.find(x => x.id === K.branch); return (s.skills[b.skills[K.idx - 1].id] || 0) >= 2; }
 function buySkill(s, id) { const K = SKILLS[id]; if (!K) return false; const l = s.skills[id] || 0; if (l >= K.max || skillSpent(s) >= skillPoints(s) || !skillUnlocked(s, K)) return false; s.skills[id] = l + 1; xbInvalidate(); return true; }
-function gainXP(s, f, manual, perfect) { s.xp = (s.xp || 0) + (manual ? 4 * Math.pow(f.r + 1, 1.6) * (perfect ? 1.5 : 1) : 0.15 * (f.r + 1)); }
+function gainXP(s, f, manual, perfect) { s.xp = (s.xp || 0) + (manual ? 4 * Math.pow(f.r + 1, 1.6) * (perfect ? 1.5 : 1) : 0.15 * (f.r + 1)) * (1 + psl(s, 'wisdom') * 0.2); }
 // ---------- Fischmarkt & Aufträge ----------
 function rngSeed(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function ensureMarket(s) {
@@ -923,4 +930,39 @@ function evolvePet(s, id) {
   const P = PETS.find(p => p.id === id), C = petEvoCost(P, petStage(s, id));
   s.coins -= C.coins; for (const k in C.items) removeItem(s, k, C.items[k]);
   s.petEvo[id] = petStage(s, id) + 1; s.pets[id] = 0; xbInvalidate(); return true;
+}
+
+
+// ============================================================
+//  v4.0 Logik
+// ============================================================
+// --- Fischer-Stufen ---
+function fisherLvl(f) { let l = 1, x = (f && f.xp) || 0; while (l < FISHER_MAX_LVL && x >= fisherXpNeed(l)) { x -= fisherXpNeed(l); l++; } return l; }
+function fisherLvlProg(f) { let l = 1, x = (f && f.xp) || 0; while (l < FISHER_MAX_LVL && x >= fisherXpNeed(l)) { x -= fisherXpNeed(l); l++; } return { l, x, need: fisherXpNeed(l) }; }
+function fisherGainXp(f, n) {
+  if (!f || !f.hired) return false;
+  const before = fisherLvl(f); f.xp = (f.xp || 0) + n; const after = fisherLvl(f);
+  if (after >= FISHER_MAX_LVL && before < FISHER_MAX_LVL && !f.trait2) { let t; do t = randomTrait(); while (t === f.trait); f.trait2 = t; }
+  return after > before ? after : false;
+}
+// --- Wetter-Ereignisse (für alle gleich, aus der Uhrzeit berechnet) ---
+function wEventSlot(idx) {
+  if (hash01(idx * 7.77 + 1.3) >= WEVENT_CHANCE) return null;
+  const start = idx * WEVENT_SLOT + WEVENT_OFFSET;
+  return { id: 'E' + idx, start, end: start + WEVENT_DUR, E: WEVENTS[Math.floor(hash01(idx * 3.31 + 9.1) * WEVENTS.length)] };
+}
+function wEventAt(ms) { const e = wEventSlot(Math.floor(ms / WEVENT_SLOT)); return e && ms >= e.start && ms < e.end ? e : null; }
+function wEventNext(ms, n) { const out = []; let idx = Math.floor(ms / WEVENT_SLOT); while (out.length < (n || 1) && idx < Math.floor(ms / WEVENT_SLOT) + 200) { const e = wEventSlot(idx); if (e && e.end > ms) out.push(e); idx++; } return out; }
+// --- Händler-Karawane ---
+function merchantAt(ms) { const idx = Math.floor(ms / MERCHANT_SLOT), start = idx * MERCHANT_SLOT; return ms < start + MERCHANT_STAY ? { idx, id: 'M' + idx, start, end: start + MERCHANT_STAY } : null; }
+function merchantNext(ms) { const idx = Math.floor(ms / MERCHANT_SLOT) + 1; return idx * MERCHANT_SLOT; }
+// --- Prestige-Shop ---
+function psl(s, id) { return (s.pshop && s.pshop[id]) || 0; }
+function presM(s) { return (s.prestige || 0) * (1 + 0.1 * psl(s, 'boost')); }
+function buyPshop(s, id) { const U = PSHOP.find(u => u.id === id), l = psl(s, id); if (!U || l >= U.max || (s.pp || 0) < U.cost(l)) return false; s.pp -= U.cost(l); s.pshop[id] = l + 1; xbInvalidate(); return true; }
+function pshopApply(s, oldUp) {
+  const k = psl(s, 'keep') * 0.1; if (k > 0) for (const id in oldUp) if (id !== 'autosell' && s.upgrades[id] !== undefined) s.upgrades[id] = Math.floor(oldUp[id] * k);
+  const j = psl(s, 'jump'); if (j > 0) s.unlockedAreas = Math.min(AREAS.length, 1 + j);
+  const c = psl(s, 'crew'); if (c > 0) for (let a = 0; a < s.unlockedAreas; a++) for (let i = 0; i < Math.min(6, c * 2); i++) { const f = s.fishers[a][i]; f.hired = true; if (!f.trait) f.trait = randomTrait(); }
+  const st = psl(s, 'stock'); if (st > 0) ['pot_coin', 'pot_luck', 'pot_speed'].forEach(id => addItem(s, id, 5 * st));
 }
