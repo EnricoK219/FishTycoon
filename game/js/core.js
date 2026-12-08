@@ -597,7 +597,7 @@ function socialTrack(s, f, n, v) {
 }
 function socialManual(s, n) { socialRoll(s); s.ev.n.manual += n; }
 function socialBoss(s, d) { socialRoll(s); s.ev.n.boss += d; }
-function eventDice(s) { return DICE[Math.min(DICE.length - 1, s.unlockedAreas)].id; }
+function eventDice(s) { return DICE[Math.min(5, s.unlockedAreas) + (s.unlockedAreas >= 7 ? 1 : 0)].id; }   // ab Himmelssee: Rubinwürfel
 function eventReward(s, k) {
   const coins = QUEST_REWARD[Math.min(QUEST_REWARD.length - 1, s.unlockedAreas - 1)] * EVENT_TIER_COINS[k];
   const items = [{ pot_luck: 2 }, { pot_coin: 2, pot_speed: 2 }, { pot_mega: 1 }, { [eventDice(s)]: 2, pot_mega: 2 }][k];
@@ -744,7 +744,7 @@ function loginReward(s, n) {   // n = Tag 1…28
   const base = QUEST_REWARD[Math.min(QUEST_REWARD.length - 1, s.unlockedAreas - 1)];
   if (n % 7 === 0) return { coins: base * (4 + n / 7 * 2), items: { pot_mega: n / 7, [eventDice(s)]: n / 7 }, crystals: 10 * n / 7 };
   if (n % 7 === 3) return { coins: base * 1.5, items: { pot_luck: 2, pot_coin: 2 }, crystals: 0 };
-  if (n % 7 === 5) return { coins: base * 1.5, items: { pot_speed: 2, ['mat_' + Math.min(4, s.unlockedAreas - 1)]: 3 }, crystals: 0 };
+  if (n % 7 === 5) return { coins: base * 1.5, items: { pot_speed: 2, ['mat_' + Math.min(AREAS.length - 1, s.unlockedAreas - 1)]: 3 }, crystals: 0 };
   return { coins: base * (0.6 + n * 0.05), items: {}, crystals: n % 2 ? 0 : 2 };
 }
 function claimLogin(s) {

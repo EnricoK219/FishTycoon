@@ -63,6 +63,8 @@ const ICONS = {
   a_mountain: _I(null, '<path d="M3 40 17 14l7 11 5-6 16 21z" ' + _D + '/><path d="m12 23 5-9 5 8-3-1-2 3-2-3z" fill="currentColor"/>'),
   a_lagoon: _I(null, '<path d="M24 42V20" /><path d="M24 20c-4-6-11-7-16-4 6 0 10 2 11 6M24 20c4-6 11-7 16-4-6 0-10 2-11 6M24 20c-1-6-6-10-11-10 4 2 6 5 7 8M24 20c1-6 6-10 11-10-4 2-6 5-7 8" ' + _D + '/><path d="M6 42c4-3 8-3 12 0s8 3 12 0 8-3 12 0"/>'),
   a_moon: _I(null, '<path d="M30 7a17 17 0 1 0 11 27A14 14 0 0 1 30 7z" ' + _D + '/><path d="m12 9 1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" fill="currentColor" stroke-width="1.5"/>'),
+  a_crystal: _I(null, '<path d="M14 42 8 24l8-14 6 10z" ' + _D + '/><path d="M22 42 20 18l8-14 8 14-4 24z" ' + _D + '/><path d="M32 42l2-14 6-6 4 10-4 10z" ' + _D + '/><path d="M28 4v38M16 10l6 10" stroke-width="2" opacity=".6"/><path d="M4 42h40"/>'),
+  a_sky: _I(null, '<path d="M10 30a7 7 0 0 1 2-13.6A10 10 0 0 1 31 14a8 8 0 0 1 7 16z" ' + _D + '/><circle cx="36" cy="10" r="5"/><path d="M36 1v2M44 10h2M42 4l1.4-1.4" stroke-width="2.4"/><path d="M8 38h8M20 42h12M30 37h10" stroke-width="2.6" opacity=".7"/>'),
   a_volcano: _I(null, '<path d="M4 42 17 18h14l13 24z" ' + _D + '/><path d="M17 18c3 3 4 8 2 13M31 18c-2 3-2 6 0 9"/><path d="M20 12c-1-3 1-5 3-6M27 12c1-2 3-3 5-3M24 10V4" stroke-width="2.6"/>'),
 };
 
@@ -485,9 +487,9 @@ const UI = {
       body += '<div class="idx-top"><div>Entdeckt: <b>' + foundAll + '/' + NT + '</b> · <span class="gtxt">Golden ' + setCount(S, a, 1) + '/' + N + '</span> · <span class="rtxt">Regenbogen ' + setCount(S, a, 2) + '/' + N + '</span></div><div>Gefangen in ' + A.name + ': <b>' + fmt(S.areaCaught[a]) + '</b></div>' + (() => { let n = 0; for (let ar = 0; ar < S.unlockedAreas; ar++) { INDEX_MILESTONES.forEach(m => { if (indexClaimable(S, ar, m)) n++; }); if (discoveryClaimable(S, ar)) n++; if (setClaimable(S, ar, 1)) n++; if (setClaimable(S, ar, 2)) n++; } return '<button class="btn gold small ' + (n ? '' : 'disabled') + '" data-act="claimAllIdx">Alle Belohnungen abholen (' + n + ')</button>'; })() + '</div><div class="grid-index">';
       let sec = -1;
       A.fish.slice().sort((x, y) => x.r - y.r || x.idx - y.idx).forEach(f => {
-        const ns = f.r >= 11 ? 2 : f.r >= 8 ? 1 : 0;
-        if (ns !== sec) { sec = ns; const fs = A.fish.filter(x => (x.r >= 11 ? 2 : x.r >= 8 ? 1 : 0) === ns), fc = fs.filter(x => S.caught[x.id]).length;
-          body += '<div class="idx-sep s' + ns + '"><b>' + ['Normale Fische', 'Ultra-Fische', 'Jenseits-Fische'][ns] + '</b><span>' + ['Common bis Exotisch', 'Uralt · Göttlich · Unmöglich', 'Kosmisch · Ewig · Jenseits – extrem selten'][ns] + '</span><span class="idx-sep-n">' + fc + '/' + fs.length + '</span></div>'; }
+        const secOf = x => x.r >= 14 ? 3 : x.r >= 11 ? 2 : x.r >= 8 ? 1 : 0, ns = secOf(f);
+        if (ns !== sec) { sec = ns; const fs = A.fish.filter(x => secOf(x) === ns), fc = fs.filter(x => S.caught[x.id]).length;
+          body += '<div class="idx-sep s' + ns + '"><b>' + ['Normale Fische', 'Ultra-Fische', 'Jenseits-Fische', 'Urzeit-Fische'][ns] + '</b><span>' + ['Common bis Exotisch', 'Uralt · Göttlich · Unmöglich', 'Kosmisch · Ewig · Jenseits – extrem selten', 'Urzeitlich · Unendlich – die seltensten Fische überhaupt'][ns] + '</span><span class="idx-sep-n">' + fc + '/' + fs.length + '</span></div>'; }
         const c = S.caught[f.id] || 0, g = S.caughtG[f.id] || 0, r = S.caughtR[f.id] || 0;
         const have = sv === 0 ? c : sv === 1 ? g : r;
         const pool = A.fish.filter(x => x.r === f.r).length, p = chI[f.r] / pool * vch;
@@ -648,7 +650,7 @@ const UI = {
       AREAS.forEach((A, i) => {
         const unlocked = i < n;
         body += '<div class="row area-row theme-' + A.theme + ' ' + (i === S.currentArea ? 'current' : '') + '"><div class="area-thumb theme-' + A.theme + '">' + ICONS['a_' + A.theme] + '<span class="an">' + (i + 1) + '</span></div><div class="grow"><div class="name">' + A.name + '</div>';
-        if (unlocked) body += '<div class="sub">Fische ×' + fmt(A.valueMult) + ' Wert · ' + areaDiscovered(S, i) + '/10 entdeckt</div></div>' + (i === S.currentArea ? '<div class="claimed">Hier</div>' : '<button class="btn blue small" data-act="area" data-a="' + i + '">Reisen</button>');
+        if (unlocked) body += '<div class="sub">Fische ×' + fmt(A.valueMult) + ' Wert · ' + areaDiscovered(S, i) + '/' + AREAS[i].fish.length + ' entdeckt</div></div>' + (i === S.currentArea ? '<div class="claimed">Hier</div>' : '<button class="btn blue small" data-act="area" data-a="' + i + '">Reisen</button>');
         else if (i === n) {
           const u = A.unlock, pf = S.areaCaught[i - 1];
           body += '<div class="req"><span>Coins</span><div class="bar"><div style="width:' + Math.min(100, S.coins / u.coins * 100) + '%"></div><span>' + fmt(S.coins) + '/' + fmt(u.coins) + '</span></div></div>' +
@@ -758,7 +760,7 @@ const UI = {
         '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
         '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
         '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
-        '<div class="hint small">Angel Tycoon v3.5 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="hint small">Angel Tycoon v3.6 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },

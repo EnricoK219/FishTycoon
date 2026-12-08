@@ -111,12 +111,12 @@ const Features = {
       // Sterne & Glühwürmchen
       const ns = Math.ceil(40 * wk), nf = Math.ceil(14 * wk);
       for (let i = 0; i < ns; i++) { const r = hash01(i * 7.3), r2 = hash01(i * 3.1 + 9), tw = 0.5 + 0.5 * Math.sin(t * 2 + i); ctx.globalAlpha = night * tw * 0.8; ctx.fillStyle = '#fff'; circ(ctx, X0 + r * VW, Y0 + r2 * 160 + 6, 1.4); ctx.fill(); }
-      for (let i = 0; i < nf; i++) { const x = X0 + hash01(i) * VW + Math.sin(t * 0.4 + i) * 40, y = 300 + hash01(i + 50) * (Y1 - 380) + Math.cos(t * 0.6 + i) * 25; ctx.globalAlpha = night * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + i))); ctx.fillStyle = theme === 'volcano' ? '#ffb03a' : '#d8ff7a'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; circ(ctx, x, y, 2.4); ctx.fill(); }
+      for (let i = 0; i < nf; i++) { const x = X0 + hash01(i) * VW + Math.sin(t * 0.4 + i) * 40, y = 300 + hash01(i + 50) * (Y1 - 380) + Math.cos(t * 0.6 + i) * 25; ctx.globalAlpha = night * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + i))); ctx.fillStyle = theme === 'volcano' ? '#ffb03a' : theme === 'crystal' ? '#c87aff' : theme === 'sky' ? '#fff3a0' : '#d8ff7a'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; circ(ctx, x, y, 2.4); ctx.fill(); }
       ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     }
     // Niederschlag
     if (W.id === 'rain' || W.id === 'storm') {
-      const n = Math.ceil((W.id === 'storm' ? 220 : 130) * wk * (VH / 900)), snow = theme === 'mountain', ash = theme === 'volcano', star = theme === 'moon';
+      const n = Math.ceil((W.id === 'storm' ? 220 : 130) * wk * (VH / 900)), snow = theme === 'mountain' || theme === 'sky', ash = theme === 'volcano', star = theme === 'moon' || theme === 'crystal';
       ctx.strokeStyle = ash ? 'rgba(90,80,80,0.6)' : star ? 'rgba(200,220,255,0.75)' : 'rgba(200,225,255,0.55)'; ctx.fillStyle = snow ? 'rgba(255,255,255,0.85)' : ctx.strokeStyle; ctx.lineWidth = star ? 2 : 1.6;
       const fall = VH + 100;
       for (let i = 0; i < n; i++) {

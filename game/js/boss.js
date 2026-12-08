@@ -7,7 +7,7 @@
 const BOSS_SLOT = 30 * 60 * 1000;
 const BOSS_DUR = 5 * 60 * 1000, MEGA_DUR = 10 * 60 * 1000, BOSS_ANNOUNCE = 2 * 60 * 1000;
 const MEGA_HOURS = [13, 19, 21];
-const BOSS_DMG = [10, 15, 25, 40, 70, 120, 250, 500, 1000, 2000, 5000, 12000, 30000, 80000];   // Schaden pro eigenem Fang nach Rarität
+const BOSS_DMG = [10, 15, 25, 40, 70, 120, 250, 500, 1000, 2000, 5000, 12000, 30000, 80000, 200000, 500000];   // Schaden pro eigenem Fang nach Rarität
 const BOSS_VAR = [1, 2, 5];
 const BOSS_HP = { normal: 2600, mega: 7500 }, BOSS_MIN = { normal: 4, mega: 5 };
 const BOSS_FISHER_CAP = { normal: 600, mega: 1500 };                       // max. Schaden durch Fischer pro Kampf
@@ -126,7 +126,7 @@ const Boss = {
       if (rank >= 1 && rank <= 3 && st.n > 1) cr += R.top[rank - 1];
       cr = Math.max(1, Math.round(cr * (killed ? 1 : 0.25) * (1 + bossUpl('sammler') * 0.05)));
       S.crystals += cr; S.stats.crystalsTotal += cr; S.stats.bossFights++;
-      const items = {}, ar = Math.min(4, S.unlockedAreas - 1);
+      const items = {}, ar = Math.min(AREAS.length - 1, S.unlockedAreas - 1);
       let coins = 0;
       if (killed) {
         S.stats.bossKills++;

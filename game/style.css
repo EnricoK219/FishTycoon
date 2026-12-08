@@ -1234,3 +1234,18 @@ body.rare-active #abil-bar, body.visiting #abil-bar { opacity: 0; pointer-events
 /* ===== Updates ===== */
 .upd-row .sub .ok { color: #6aff7a; } .upd-row .sub .warn { color: #ff8a7a; }
 .upd-bar { margin-top: 0.3rem; max-width: 22rem; height: 0.6rem; } .upd-bar > div { background: linear-gradient(90deg, #43a8ff, #6aff7a); }
+
+/* ===== v3.6: Kristallgrotte, Himmelssee, Urzeit-Raritäten ===== */
+.theme-crystal  { background: radial-gradient(circle at 35% 30%, #e0c8ff, #6a4ad8 55%, #16143a); }
+.theme-sky      { background: radial-gradient(circle at 35% 30%, #ffffff, #8ad4ff 55%, #3a6ad8); }
+.tab.theme-crystal { background: linear-gradient(#a87aff, #3a2a8a); } .tab.theme-sky { background: linear-gradient(#bfe8ff, #4a8ae8); }
+.tab.theme-crystal, .tab.theme-sky { background: transparent !important; border: none; border-radius: var(--r) var(--r) 0 0; color: var(--mut); }
+.tab.theme-crystal.active { color: #c8a8ff; border-bottom-color: #c8a8ff; } .tab.theme-sky.active { color: #8ad4ff; border-bottom-color: #8ad4ff; }
+.area-node.theme-crystal, .area-thumb.theme-crystal, #side-btns .sq-btn.tele.theme-crystal { --acc: #c8a8ff; }
+.area-node.theme-sky, .area-thumb.theme-sky, #side-btns .sq-btn.tele.theme-sky { --acc: #8ad4ff; }
+.r-primal { background: linear-gradient(90deg, #4a2400, #ffb84a, #fff3c0, #ffb84a, #4a2400); background-size: 300% 100%; animation: rainbow 2.4s linear infinite; color: #1a0a00 !important; }
+.r-infinite { background: linear-gradient(90deg, #ff5a5a, #ffd23a, #5aff8a, #5ac8ff, #c85aff, #ff7af0, #ff5a5a); background-size: 300% 100%; animation: rainbow 1.6s linear infinite; color: #1a0020 !important; }
+.r-border-primal { border-color: #ffb84a !important; box-shadow: 0 0 1.7rem rgba(255,184,74,0.85) !important; background: rgba(255,184,74,0.12) !important; }
+.r-border-infinite { border-color: #ff7af0 !important; box-shadow: 0 0 2rem rgba(255,122,240,0.9), 0 0 0.6rem rgba(90,200,255,0.8) inset !important; background: rgba(255,122,240,0.12) !important; animation: infGlow 2s linear infinite; }
+@keyframes infGlow { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
+.idx-sep.s3 { border-left-color: #ffb84a; } .idx-sep.s3 b { background: linear-gradient(90deg, #ffb84a, #ff7af0, #5ac8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
