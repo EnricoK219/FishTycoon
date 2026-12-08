@@ -44,7 +44,7 @@ const Online = {
     return {
       id: S.playerId, name: S.playerName || 'Angler', nameLower: (S.playerName || 'angler').toLowerCase(),
       title: S.title || 'anfaenger', updated: Date.now(), look: S.appearance, coinsEarned: st.coinsEarned, totalCaught: st.totalCaught, stats: Object.assign(st, { likes: S.stats.likes, duelsWon: S.stats.duelsWon, tradesDone: S.stats.tradesDone }),
-      prestige: S.prestige || 0, trophies: (S.trophies || []).filter(Boolean), pet: S.pet || '', level: anglerLevel(S), crew: S.crew ? { id: S.crew.id, name: S.crew.name, tag: S.crew.tag, icon: S.crew.icon, color: S.crew.color } : null, inv: S.inventory, items: S.items,
+      prestige: S.prestige || 0, trophies: (S.trophies || []).filter(Boolean), pet: (S.petsOn && S.petsOn[0]) || '', pets: S.petsOn || [], level: anglerLevel(S), crew: S.crew ? { id: S.crew.id, name: S.crew.name, tag: S.crew.tag, icon: S.crew.icon, color: S.crew.color } : null, inv: S.inventory, items: S.items,
       world: {
         area: S.currentArea, unlocked: S.unlockedAreas,
         fishers: AREAS.map((A, a) => S.fishers[a].map(f => f.hired ? { g: GEAR.map(g => [f.gear[g.id].t, f.gear[g.id].l]), e: f.enchant ? f.enchant.r : -1 } : 0)),

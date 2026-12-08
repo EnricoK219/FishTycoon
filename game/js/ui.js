@@ -69,7 +69,7 @@ const ICONS = {
 // Fenster-Gruppen: zusammengehörige Fenster teilen sich eine Navigation oben
 const UI_GROUPS = {
   fisher:     { name: 'Fischer',      icon: 'person', items: [['fishers', 'Fischer', 'person'], ['enchant', 'Verzaubern', 'dice'], ['expedition', 'Expeditionen', 'compass'], ['pets', 'Begleiter', 'paw']] },
-  upgrade:    { name: 'Upgrades',     icon: 'up',     items: [['upgrades', 'Upgrades', 'up'], ['skills', 'Fähigkeiten', 'skill'], ['prestige', 'Prestige', 'star']] },
+  upgrade:    { name: 'Upgrades',     icon: 'up',     items: [['upgrades', 'Upgrades', 'up'], ['skills', 'Fähigkeiten', 'skill'], ['artifacts', 'Artefakte', 'relic'], ['prestige', 'Prestige', 'star']] },
   inventory:  { name: 'Inventar',     icon: 'bag',    items: [['inventory', 'Fische', 'fishbig'], ['items', 'Items', 'bag'], ['kitchen', 'Küche', 'pot']] },
   market:     { name: 'Markt',        icon: 'market', items: [['market', 'Fischmarkt', 'market'], ['orders', 'Aufträge', 'scroll']] },
   collection: { name: 'Sammlung',     icon: 'book',   items: [['index', 'Index', 'book'], ['trophy', 'Aquarium', 'aqua'], ['ach', 'Erfolge', 'trophy']] },
@@ -133,6 +133,7 @@ const UI = {
   // ---------- Aktionen ----------
   action(act, d) {
     if (act === 'b_buy') { Boss.buy(d.id); this.refreshAll(); return; }
+    if (act.startsWith('a_')) { Abil.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('f_')) { Features.action(act.slice(2), d); this.refreshAll(); return; }
     if (act.startsWith('s_')) { Social.action(act.slice(2), d); this.refreshAll(); return; }
     const a = +d.a, i = +d.i;
@@ -753,7 +754,7 @@ const UI = {
         '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
         '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
         '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
-        '<div class="hint small">Angel Tycoon v3.3.1 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="hint small">Angel Tycoon v3.4 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },
@@ -1182,22 +1183,22 @@ const UI = {
     return h ? '<span class="irs">' + h + '</span>' : '';
   },
   itemsBody() {
-    const order = id => (ITEMS[id].kind === 'potion' ? 0 : ITEMS[id].kind === 'dice' ? 1 + ITEMS[id].luck / 100 : ITEMS[id].kind === 'mat' ? 10 + ITEMS[id].area * 2 : 11 + ITEMS[id].area * 2);
-    const F = this.itemF || 'potion', inF = id => F === 'potion' ? ITEMS[id].kind === 'potion' : F === 'dice' ? ITEMS[id].kind === 'dice' : (ITEMS[id].kind === 'mat' || ITEMS[id].kind === 'tmat');
+    const order = id => (ITEMS[id].kind === 'potion' ? 0 : ITEMS[id].kind === 'dice' ? 1 + ITEMS[id].luck / 100 : ITEMS[id].kind === 'artifact' ? 5 + ITEMS[id].luck / 100 : ITEMS[id].kind === 'mat' ? 10 + ITEMS[id].area * 2 : 11 + ITEMS[id].area * 2);
+    const F = this.itemF || 'potion', kindF = (id, f) => f === 'potion' ? ITEMS[id].kind === 'potion' : f === 'dice' ? ITEMS[id].kind === 'dice' : f === 'art' ? ITEMS[id].kind === 'artifact' : (ITEMS[id].kind === 'mat' || ITEMS[id].kind === 'tmat'), inF = id => kindF(id, F);
     const all = Object.keys(S.items).filter(id => S.items[id] > 0 && ITEMS[id]);
     const ids = all.filter(inF).sort((x, y) => order(x) - order(y));
-    const cntF = f => all.filter(id => f === 'potion' ? ITEMS[id].kind === 'potion' : f === 'dice' ? ITEMS[id].kind === 'dice' : (ITEMS[id].kind === 'mat' || ITEMS[id].kind === 'tmat')).reduce((t, id) => t + S.items[id], 0);
-    const filt = '<div class="item-filter">' + [['potion', 'Tränke', 'flask'], ['dice', 'Würfel', 'dice'], ['mat', 'Upgrade-Items', 'anvil']].map(([f, n, ic]) => '<button class="if-btn' + (F === f ? ' on' : '') + '" data-act="itemF" data-f="' + f + '">' + (ICONS[ic] || '') + '<span>' + n + '</span><b>' + fmt(cntF(f)) + '</b></button>').join('') + '</div>';
+    const cntF = f => all.filter(id => kindF(id, f)).reduce((t, id) => t + S.items[id], 0);
+    const filt = '<div class="item-filter">' + [['potion', 'Tränke', 'flask'], ['dice', 'Würfel', 'dice'], ['mat', 'Upgrade-Items', 'anvil'], ['art', 'Artefakte', 'relic']].map(([f, n, ic]) => '<button class="if-btn' + (F === f ? ' on' : '') + '" data-act="itemF" data-f="' + f + '">' + (ICONS[ic] || '') + '<span>' + n + '</span><b>' + fmt(cntF(f)) + '</b></button>').join('') + '</div>';
     let body = '<div class="hint"><b>Rechtsklick</b> auf einen Trank → x1, x10 oder Max benutzen. Jeder Trank hält <b>' + fmtTime(potionDuration(S)) + '</b>, mehrere stapeln sich in der Dauer. Materialien brauchst du für die Ausrüstung deiner Fischer.</div>';
     body += filt;
     if (F === 'potion') body += '<div class="active-pots">' + Object.keys(POTION_EFFECTS).map(e => '<div class="apot ' + (S.potions[e] > 0 ? 'on' : '') + '"><img src="' + itemIcon(POTION_EFFECTS[e].item, 40) + '"><div><b>' + POTION_EFFECTS[e].name + ' +50%</b><div class="sub">' + (S.potions[e] > 0 ? 'noch ' + fmtClock(S.potions[e]) : 'inaktiv') + '</div></div></div>').join('') + '</div>';
-    if (!ids.length) return body + '<div class="empty">' + (F === 'potion' ? 'Keine Tränke im Lager.' : F === 'dice' ? 'Keine Würfel im Lager.' : 'Keine Upgrade-Items im Lager.') + ' Beim Angeln findest du ab und zu welche – selbst angeln erhöht die Chance!</div>';
+    if (!ids.length) return body + '<div class="empty">' + (F === 'potion' ? 'Keine Tränke im Lager.' : F === 'dice' ? 'Keine Würfel im Lager.' : F === 'art' ? 'Keine Artefakte im Lager.' : 'Keine Upgrade-Items im Lager.') + ' Beim Angeln findest du ab und zu welche – selbst angeln erhöht die Chance!</div>';
     body += '<div class="grid-items">';
     ids.forEach(id => {
       const it = ITEMS[id], pot = it.kind === 'potion';
       body += '<div class="card item ' + it.kind + '" ' + (pot ? 'data-item="' + id + '"' : '') + '><img src="' + itemIcon(id, 80) + '"><span class="cnt">×' + fmt(S.items[id]) + '</span>' +
         '<div class="name">' + it.name + '</div><div class="sub">' + it.desc + (pot ? ' (' + fmtTime(potionDuration(S)) + ')' : '') + '</div>' +
-        (pot ? '<button class="btn blue small" data-act="useMenu" data-id="' + id + '">Benutzen</button>' : it.kind === 'dice' ? '<button class="btn gold small" data-act="open" data-p="enchant">Verzaubern</button>' : '<div class="sub kind">' + (it.kind === 'tmat' ? 'Seltenes Material' : 'Material') + '</div>') + '</div>';
+        (pot ? '<button class="btn blue small" data-act="useMenu" data-id="' + id + '">Benutzen</button>' : it.kind === 'dice' ? '<button class="btn gold small" data-act="open" data-p="enchant">Verzaubern</button>' : it.kind === 'artifact' ? '<button class="btn gold small" data-act="open" data-p="artifacts">Rollen</button>' : '<div class="sub kind">' + (it.kind === 'tmat' ? 'Seltenes Material' : 'Material') + '</div>') + '</div>';
     });
     return body + '</div>';
   },
@@ -1215,6 +1216,7 @@ const UI = {
   renderPotionHud() {
     let h = '';
     Object.keys(POTION_EFFECTS).forEach(e => { if (S.potions[e] > 0) h += '<div class="pot-chip" data-act="open" data-p="items" title="' + POTION_EFFECTS[e].name + ' +50%"><img src="' + itemIcon(POTION_EFFECTS[e].item, 36) + '"><span>' + fmtClock(S.potions[e]) + '</span></div>'; });
+    for (const id in (S.abBuff || {})) { const l = S.abBuff[id] - Date.now(); if (l > 0 && ABIL[id]) h += '<div class="pot-chip abil" data-act="open" data-p="artifacts" title="' + ABIL[id].name + '" style="--rc:' + abilColor(id) + '"><i class="pc-ic">' + abilIcon(id) + '</i><span>' + fmtClock(l / 1000) + '</span></div>'; }
     if (S.dishes) DISHES.forEach(D => { const l = dishLeft(S, D.id); if (l > 0) h += '<div class="pot-chip dish" data-act="open" data-p="kitchen" title="' + D.name + ': ' + D.text + '"><i class="pc-ic">' + dishIcon(D.id) + '</i><span>' + fmtClock(l / 1000) + '</span></div>'; });
     if (S.bait > 0) h += '<div class="pot-chip bait" data-act="open" data-p="social" data-t="3" title="Köder von Besuchern: +10% Glück"><i class="pc-ic">' + ICONS.rod + '</i><span>' + fmtClock(S.bait) + '</span></div>';
     if (crewBonusActive(S)) h += '<div class="pot-chip crewb" data-act="open" data-p="social" data-t="2" title="Vereinsbonus: +' + Math.round(crewLuck(S) * 100) + '% Glück"><i class="pc-ic">' + ICONS.users + '</i><span>Verein</span></div>';
@@ -1231,7 +1233,7 @@ const UI = {
     const cl = countClaimables(S);
     const fb = Features.badges();
     this._pb = { enchant: S.pendingEnchant ? 1 : 0, ach: cl.ach, index: cl.idx, quests: cl.quests + (this.eventClaimable() ? 1 : 0), social: Social.badgeCount(), prestige: prestigeCheck(S).ok ? 1 : 0,
-      expedition: fb.expedition, login: fb.login, orders: fb.orders, skills: fb.skills };
+      expedition: fb.expedition, login: fb.login, orders: fb.orders, skills: fb.skills, artifacts: Abil.badge() };
     this.renderPotionHud();
     this.renderProfileCard();
     // kann man in diesem Gebiet etwas kaufen?

@@ -778,6 +778,50 @@ function drawItem(ctx, id, x, y, S) {
       ctx.beginPath(); ctx.moveTo(-28, -4); ctx.lineTo(-14, 6); ctx.lineTo(-18, 18); ctx.lineTo(-4, 26); ctx.moveTo(14, -18); ctx.lineTo(22, -8); ctx.lineTo(18, 6); ctx.stroke(); ctx.restore(); }
     if (id === 'dice_cosmic') { ctx.fillStyle = '#fff'; [[-24, 0], [-6, 20], [-16, 32]].forEach(([x, y]) => { star5(ctx, x, y, 3); ctx.fill(); }); }
     if (id === 'dice_crystal') { ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.moveTo(-26, -12); ctx.lineTo(-14, -10); ctx.lineTo(-26, 6); ctx.closePath(); ctx.fill(); }
+  } else if (it.kind === 'artifact') {
+    const c = it.color, O = '#2b1d12';
+    ctx.lineWidth = lw; ctx.strokeStyle = O;
+    const glow = (col, b) => { ctx.shadowColor = col; ctx.shadowBlur = b; };
+    if (id === 'art_rune') {          // Runenstein
+      ctx.beginPath(); ctx.moveTo(-26, 36); ctx.lineTo(-32, -10); ctx.quadraticCurveTo(-26, -38, 0, -40); ctx.quadraticCurveTo(28, -38, 32, -8); ctx.lineTo(26, 36); ctx.closePath();
+      const g = ctx.createLinearGradient(-30, -40, 30, 36); g.addColorStop(0, '#a8b4c4'); g.addColorStop(1, '#5a6474'); ctx.fillStyle = g; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.moveTo(-22, 30); ctx.lineTo(-26, -8); ctx.quadraticCurveTo(-20, -30, -4, -33); ctx.lineTo(-10, 30); ctx.closePath(); ctx.fill();
+      glow('#7ad8ff', 14); ctx.strokeStyle = '#8ae8ff'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, 22); ctx.moveTo(0, -12); ctx.lineTo(12, -22); ctx.moveTo(0, 0); ctx.lineTo(-12, -10); ctx.moveTo(0, 8); ctx.lineTo(12, 18); ctx.stroke();
+    } else if (id === 'art_shell') {  // Muschelamulett
+      ctx.strokeStyle = '#c8a070'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-30, -44); ctx.quadraticCurveTo(0, -20, 30, -44); ctx.stroke();
+      ctx.strokeStyle = O; ctx.lineWidth = lw;
+      ctx.fillStyle = '#ffd23a'; circ(ctx, 0, -28, 6); ctx.fill(); ctx.stroke();
+      glow(c, 18);
+      ctx.beginPath(); ctx.moveTo(0, -20); ctx.bezierCurveTo(-46, -18, -40, 36, 0, 38); ctx.bezierCurveTo(40, 36, 46, -18, 0, -20); ctx.closePath();
+      const g = ctx.createRadialGradient(0, 0, 4, 0, 6, 42); g.addColorStop(0, '#e8fffc'); g.addColorStop(0.6, c); g.addColorStop(1, '#2a8a9a'); ctx.fillStyle = g; ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,70,80,0.7)';
+      [-24, -12, 0, 12, 24].forEach(x => { ctx.beginPath(); ctx.moveTo(0, -16); ctx.quadraticCurveTo(x * 1.1, 6, x, 34 - Math.abs(x) * 0.3); ctx.stroke(); });
+      ctx.fillStyle = '#fff'; circ(ctx, 0, 10, 6); ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 2.5; ctx.stroke();
+    } else if (id === 'art_idol') {   // Goldenes Idol
+      glow(c, 22);
+      const g = ctx.createLinearGradient(-30, -40, 30, 40); g.addColorStop(0, '#fff2a8'); g.addColorStop(0.5, c); g.addColorStop(1, '#a86a00'); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(-26, 42); ctx.lineTo(26, 42); ctx.lineTo(22, 30); ctx.lineTo(-22, 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-18, 30); ctx.lineTo(-22, 0); ctx.quadraticCurveTo(-24, -14, -14, -16); ctx.lineTo(14, -16); ctx.quadraticCurveTo(24, -14, 22, 0); ctx.lineTo(18, 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -28, 16, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-14, -40); ctx.lineTo(-8, -54); ctx.lineTo(0, -44); ctx.lineTo(8, -54); ctx.lineTo(14, -40); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff3a5a'; circ(ctx, -6, -29, 3.5); ctx.fill(); circ(ctx, 6, -29, 3.5); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,70,0,0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-14, 4); ctx.lineTo(14, 4); ctx.moveTo(-12, 16); ctx.lineTo(12, 16); ctx.stroke();
+    } else if (id === 'art_orb') {    // Sternenkugel
+      ctx.fillStyle = '#5a3a8a'; ctx.beginPath(); ctx.moveTo(-24, 44); ctx.lineTo(24, 44); ctx.lineTo(16, 28); ctx.lineTo(-16, 28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      glow(c, 30);
+      const g = ctx.createRadialGradient(-10, -16, 3, 0, -4, 36); g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, '#e0b8ff'); g.addColorStop(0.75, c); g.addColorStop(1, '#3a1a7a'); ctx.fillStyle = g;
+      circ(ctx, 0, -4, 33); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+      ctx.fillStyle = '#fff'; glow('#fff', 10); star5(ctx, 4, -2, 11, 0.2); ctx.fill();
+      [[-16, -18, 3], [16, -20, 2.4], [-12, 14, 2.2], [18, 10, 2.8]].forEach(([x, y, r]) => { circ(ctx, x, y, r); ctx.fill(); });
+    } else {                          // Abgrundherz
+      glow('#ff3a6a', 34);
+      const g = ctx.createRadialGradient(-8, -14, 3, 0, 0, 44); g.addColorStop(0, '#ffb0c0'); g.addColorStop(0.35, '#ff3a6a'); g.addColorStop(0.8, '#6a0a2a'); g.addColorStop(1, '#1a0410'); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(0, 40); ctx.bezierCurveTo(-52, 6, -40, -42, -14, -38); ctx.quadraticCurveTo(-4, -36, 0, -24); ctx.quadraticCurveTo(4, -36, 14, -38); ctx.bezierCurveTo(40, -42, 52, 6, 0, 40); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,190,210,0.7)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(-6, -2); ctx.lineTo(4, 8); ctx.lineTo(-2, 28); ctx.moveTo(-6, -2); ctx.lineTo(-22, -6); ctx.moveTo(4, 8); ctx.lineTo(20, 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(-18, -20, 7, 4, -0.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
   } else if (it.kind === 'potion') {
     // Flasche
     ctx.beginPath(); ctx.moveTo(-12, -30); ctx.lineTo(-12, -14); ctx.arc(0, 14, 32, -Math.PI / 2 - 0.38, Math.PI * 1.5 + 0.38, false); ctx.lineTo(12, -30); ctx.closePath();

@@ -103,6 +103,10 @@ const Sfx = {
         this.tone(130, 1.2, 'sine', 0.15, 1, 0.6); this.tone(1047, 0.9, 'sine', 0.08, 1, 0.65); break;
       case 'unlock': [392, 494, 587, 784].forEach(f => this.tone(f, 0.8, 'triangle', 0.07)); break;
       case 'click': this.tone(700, 0.04, 'square', 0.03); break;
+      case 'boom': this.noise(0.7, 0.3, 380); this.tone(110, 0.5, 'sawtooth', 0.12, 0.3); this.tone(70, 0.6, 'sine', 0.18, 0.5, 0.02); break;
+      case 'zap': this.noise(0.25, 0.18, 3200); [1400, 900, 1800].forEach((f, i) => this.tone(f, 0.08, 'square', 0.05, 0.5, i * 0.04)); break;
+      case 'whoosh': this.noise(0.45, 0.1, 1500); break;
+      case 'power': [392, 523, 659].forEach((f, i) => this.tone(f, 0.3, 'sine', 0.1, 1.5, i * 0.06)); break;
     }
   },
 };
@@ -162,9 +166,9 @@ function onCatch(f0, n, res, pos, bob, manual, perfect, extra) {
   if (manual) Sfx.play(perfect ? 'perfect' : 'catch');
   (extra.drops || []).forEach((id, k) => {
     const it = ITEMS[id];
-    if (visible) { addText(pos.x, pos.y - 175 - k * 26, '+ ' + it.name, (it.kind === 'potion' || it.kind === 'dice') ? it.color : it.kind === 'tmat' ? '#ffb92e' : '#e8f0ff', 20, 1.8); burst(pos.x, pos.y - 90, 8, ['#fff', '#ffe08a'], 120, 'star'); }
-    UI.recentAdd('i:' + id, it.name, itemIcon(id, 40), it.kind === 'potion' || it.kind === 'dice' ? it.color : it.kind === 'tmat' ? '#ffb92e' : '#e8f0ff', 1, it.kind === 'tmat' ? 30 : it.kind === 'dice' ? 20 + (it.luck || 0) : it.kind === 'potion' ? 25 : 5);
-    if (id === 'pot_mega' || id === 'dice_crystal' || id === 'dice_cosmic') { UI.toast(itemIcon(id, 48), 'Seltener Fund!', it.name, it.color); Sfx.play('legendary'); } else if (manual) Sfx.play('coin');
+    if (visible) { addText(pos.x, pos.y - 175 - k * 26, '+ ' + it.name, (it.kind === 'potion' || it.kind === 'dice' || it.kind === 'artifact') ? it.color : it.kind === 'tmat' ? '#ffb92e' : '#e8f0ff', 20, 1.8); burst(pos.x, pos.y - 90, 8, ['#fff', '#ffe08a'], 120, 'star'); }
+    UI.recentAdd('i:' + id, it.name, itemIcon(id, 40), it.kind === 'potion' || it.kind === 'dice' || it.kind === 'artifact' ? it.color : it.kind === 'tmat' ? '#ffb92e' : '#e8f0ff', 1, it.kind === 'tmat' ? 30 : it.kind === 'dice' ? 20 + (it.luck || 0) : it.kind === 'potion' ? 25 : 5);
+    if (id === 'pot_mega' || id === 'dice_crystal' || id === 'dice_cosmic' || (it.kind === 'artifact' && it.luck >= 6)) { UI.toast(itemIcon(id, 48), 'Seltener Fund!', it.name, it.color); Sfx.play('legendary'); } else if (manual) Sfx.play('coin');
   });
   // Ab welcher Rarität die große Fang-Animation kommt (Einstellung, 99 = aus).
   // Unter Legendary nur bei eigenen Fängen, Legendary nur im sichtbaren Gebiet – sonst würde der Bildschirm ständig blockiert.
@@ -292,6 +296,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); playerAction(); }
   if (e.code === 'Escape') { if (UI.modal) UI.close(); else if (VISIT) UI.endVisit(); }
   if (e.code === 'F11') { e.preventDefault(); UI.toggleFullscreen(); }
+  const dk = /^Digit([1-4])$/.exec(e.code); if (dk && !e.repeat) Abil.use(+dk[1] - 1);
 });
 
 function switchArea(a) {
@@ -458,8 +463,9 @@ function render() {
     if (!V && ps === 'idle' && S.stats.manualCatches < 30) { ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 4); textOutlined(ctx, 'Klick auf den Teich zum Angeln!', PLAYER_POS.x, PLAYER_POS.y - 150 + Math.sin(t * 3) * 4, 18, '#ffffff', 700); ctx.globalAlpha = 1; }
     if (ps === 'bite') { const sc = 1 + Math.sin(t * 14) * 0.08; ctx.save(); ctx.translate(PLAYER_POS.x, PLAYER_POS.y - 150); ctx.scale(sc, sc); textOutlined(ctx, 'JETZT KLICKEN!', 0, 0, 24, '#ffdf3a', 700); ctx.restore(); }
   } });
-  if (!V && S.pet) ents.push({ y: PLAYER_POS.y + 4, draw: () => Features.drawPet(ctx, PLAYER_POS.x + 80, PLAYER_POS.y + 6, t) });
+  if (!V) (S.petsOn || []).forEach((id, k) => { const P = PET_POS[k] || PET_POS[0]; ents.push({ y: PLAYER_POS.y + P[1], draw: () => Features.drawPet(ctx, PLAYER_POS.x + P[0], PLAYER_POS.y + P[1], t + k * 1.3, id, P[2]) }); });
   ents.sort((x, y) => x.y - y.y).forEach(e => e.draw());
+  if (!V) Abil.draw(ctx, t);
   Features.drawSky(ctx, t);
 
   // fliegende Fische
@@ -546,4 +552,5 @@ function frame(now) {
   Social.init();
   Boss.init();
   Features.init();
+  Abil.init();
 })();

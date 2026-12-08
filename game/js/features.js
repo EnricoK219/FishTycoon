@@ -29,7 +29,7 @@ const Features = {
     if (!S) return;
     ensureMarket(S); ensureOrders(S);
     // Otter fängt selbst Fische
-    if (!VISIT && S.pet === 'otter' && S.pets.otter !== undefined) {
+    if (!VISIT && petOn(S, 'otter') && S.pets.otter !== undefined) {
       this.otterT += dt;
       if (this.otterT >= petOtterTime(S.pets.otter)) { this.otterT = 0; this.otterCatch(); }
     }
@@ -41,7 +41,7 @@ const Features = {
   },
   otterCatch() {
     const a = S.currentArea, f = rollFish(a, areaLuck(S, a)), vr = rollVariant(), res = addFish(S, f, 1, vr), drops = rollItems(S, a, 1);
-    const p = { x: PLAYER_POS.x + 80, y: PLAYER_POS.y + 6 };
+    const P = PET_POS[Math.max(0, S.petsOn.indexOf('otter'))] || PET_POS[0], p = { x: PLAYER_POS.x + P[0], y: PLAYER_POS.y + P[1] };
     onCatch(f, 1, res, p, { x: p.x + 40, y: p.y - 60 }, false, false, { drops, vr });
   },
   badges() {
@@ -212,14 +212,26 @@ const Features = {
       return { title: 'Expeditionen', body };
     },
     pets() {
-      let body = '<div class="inv-head"><div>Begleiter sitzen neben dir am Teich. <b>Ein Begleiter ist aktiv</b> – gekaufte Begleiter und ihre Stufen bleiben auch nach Prestige.</div></div><div class="pet-grid">';
+      const slots = petSlots(S), nx = petSlotNext(S), on = S.petsOn.length;
+      let body = '<div class="inv-head"><div>Begleiter sitzen neben dir am Teich und helfen dir. Gekaufte Begleiter, ihre Stufen und deine Plätze bleiben auch nach Prestige.</div><div class="sub">Aktiv: <b>' + on + '/' + slots + '</b></div></div>';
+      // Upgrade: weitere Begleiter-Plätze
+      body += '<div class="pslot-box"><div class="pslot-left"><div class="pslot-title">' + ICONS.paw + ' Begleiter-Plätze</div><div class="pslot-pips">' + [0, 1, 2, 3, 4].map(k => '<i class="' + (k < slots ? (k < on ? 'on' : 'free') : 'lock') + '">' + (k < slots ? (k < on ? ICONS.paw : '') : ICONS.lock) + '</i>').join('') + '</div></div>';
+      if (nx) {
+        const lockA = S.unlockedAreas <= nx.needArea, ok = canBuyPetSlot(S);
+        body += '<div class="pslot-cost"><div class="sub">Platz ' + (slots + 1) + ' freischalten:</div><div class="pslot-req">' +
+          '<span class="' + (S.coins >= nx.coins ? 'ok' : 'bad') + '"><i class="ic">' + ICONS.coin + '</i>' + fmt(nx.coins) + '</span>' +
+          Object.keys(nx.items).map(id => '<span class="' + ((S.items[id] || 0) >= nx.items[id] ? 'ok' : 'bad') + '"><img src="' + itemIcon(id, 28) + '">' + fmt(nx.items[id]) + '× ' + ITEMS[id].name + ' <small>(' + fmt(S.items[id] || 0) + ')</small></span>').join('') +
+          '</div>' + (lockA ? '<div class="sub warn">' + ICONS.lock + ' ab ' + AREAS[nx.needArea].name + '</div>' : '') + '</div>' +
+          '<button class="btn gold ' + (ok ? '' : 'disabled') + '" data-act="f_petSlot">Freischalten</button>';
+      } else body += '<div class="pslot-cost"><b class="ok">Alle 5 Plätze freigeschaltet!</b></div>';
+      body += '</div><div class="pet-grid">';
       PETS.forEach(P => {
-        const own = S.pets[P.id] !== undefined, l = own ? S.pets[P.id] : 0, active = S.pet === P.id, locked = S.unlockedAreas <= P.needArea;
+        const own = S.pets[P.id] !== undefined, l = own ? S.pets[P.id] : 0, active = petOn(S, P.id), locked = S.unlockedAreas <= P.needArea;
         body += '<div class="pet-card' + (active ? ' active' : '') + (locked ? ' locked' : '') + '"><img src="' + Features.petIcon(P.id, 96) + '"><div class="name">' + P.name + (own ? ' <span class="lvl">Lv ' + l + '/' + PET_MAX + '</span>' : '') + '</div><div class="sub">' + P.desc + '</div>' +
           '<div class="eff">' + P.eff(l) + (own && l < PET_MAX ? ' <span class="next">→ ' + P.eff(l + 1) + '</span>' : '') + '</div>' +
           (locked ? '<div class="sub">' + ICONS.lock + ' ab ' + AREAS[P.needArea].name + '</div>' :
             !own ? '<button class="btn green ' + (S.coins >= P.cost ? '' : 'disabled') + '" data-act="f_petBuy" data-id="' + P.id + '">Kaufen · ' + fmt(P.cost) + '</button>' :
-            '<div class="btnrow">' + (active ? '<span class="pet-on">✔ Aktiv</span>' : '<button class="btn blue small" data-act="f_petSet" data-id="' + P.id + '">Aktivieren</button>') +
+            '<div class="btnrow">' + (active ? '<button class="btn grey small pet-on-btn" data-act="f_petSet" data-id="' + P.id + '">✔ Aktiv</button>' : '<button class="btn blue small" data-act="f_petSet" data-id="' + P.id + '" title="' + (on >= slots ? 'Plätze voll – ersetzt den zuerst aktivierten Begleiter' : '') + '">' + (on >= slots ? 'Tauschen' : 'Aktivieren') + '</button>') +
             (l < PET_MAX ? '<button class="btn green small ' + (S.coins >= petLevelCost(P, l) ? '' : 'disabled') + '" data-act="f_petLvl" data-id="' + P.id + '">Stufe ↑ · ' + fmt(petLevelCost(P, l)) + '</button>' : '<span class="maxed">MAX</span>') + '</div>') + '</div>';
       });
       return { title: 'Begleiter', body: body + '</div>' };
@@ -317,7 +329,8 @@ const Features = {
       case 'exClaim': { const r = claimExped(S, +d.k); if (r) { Sfx.play('legendary'); UI.toast(ICONS.compass, r.E.name + ': Beute!', '+' + fmt(r.coins) + ' Coins, ' + Object.values(r.items).reduce((t, x) => t + x, 0) + ' Items, ' + Object.values(r.fish).reduce((t, x) => t + x, 0) + ' Fische' + (r.cr ? ', ' + r.cr + ' Kristalle' : ''), '#ffb03a'); } break; }
       case 'petBuy': if (buyPet(S, d.id)) { Sfx.play('unlock'); UI.toast(ICONS.paw, 'Neuer Begleiter!', PETS.find(p => p.id === d.id).name, '#ffb03a'); } else Sfx.play('error'); break;
       case 'petLvl': if (levelPet(S, d.id)) Sfx.play('buy'); else Sfx.play('error'); break;
-      case 'petSet': S.pet = d.id; xbInvalidate(); Sfx.play('click'); break;
+      case 'petSet': if (togglePet(S, d.id)) Sfx.play('click'); break;
+      case 'petSlot': if (buyPetSlot(S)) { Sfx.play('unlock'); UI.toast(ICONS.paw, 'Neuer Begleiter-Platz!', 'Jetzt können ' + petSlots(S) + ' Begleiter gleichzeitig helfen', '#ffb03a'); } else Sfx.play('error'); break;
       case 'login': { const r = claimLogin(S); if (r) { Sfx.play('legendary'); UI.toast(ICONS.calendar, 'Login-Bonus Tag ' + r.day, '+' + fmt(r.coins) + ' Coins' + (Object.keys(r.items).length ? ' + Items' : '') + (r.crystals ? ' + ' + r.crystals + ' Kristalle' : ''), '#ffd23a'); } break; }
       case 'aqPick': this.aqPick = +d.k; Sfx.play('click'); break;
       case 'aqPlace': if (this.aqPick !== undefined && placeTrophy(S, this.aqPick, d.key)) { Sfx.play('buy'); this.aqPick = null; } break;

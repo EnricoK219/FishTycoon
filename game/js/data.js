@@ -988,3 +988,80 @@ const DISHES = [
   { id: 'festmahl',  name: 'Festmahl',        need: [[5, 1], [3, 8]],   time: 1800, eff: { items: 0.6, variant: 0.5 },  text: '+60% Items, +50% Varianten' },
   { id: 'goetter',   name: 'Göttermahl',      need: [[6, 1], [4, 4]],   time: 1800, eff: { luck: 0.5, value: 0.5, speed: 0.25 }, text: '+50% Glück & Wert, +25% Tempo' },
 ];
+
+// ============================================================
+//  v3.4: Begleiter-Plätze, Artefakte & Spezialfähigkeiten
+// ============================================================
+// Mehr Begleiter gleichzeitig: jeder weitere Platz ist ein teures Upgrade (Coins + Material/Tränke)
+const PET_SLOTS = [
+  null,                                                                              // Platz 1 ist gratis
+  { needArea: 2, coins: 2e9,  items: { mat_2: 120, pot_luck: 8, pot_coin: 8 } },
+  { needArea: 3, coins: 1e11, items: { mat_3: 250, tmat_3: 15, pot_speed: 15, pot_mega: 2 } },
+  { needArea: 4, coins: 1e13, items: { mat_4: 400, tmat_4: 25, pot_mega: 5 } },
+  { needArea: 4, coins: 3e14, items: { mat_4: 1000, tmat_4: 80, pot_mega: 12, dice_void: 2 } },
+];
+const PET_POS = [[80, 6, 1], [-84, 6, 1], [138, 34, 0.85], [-142, 34, 0.85], [0, 64, 0.8]];   // Plätze neben dem Angler
+
+// Artefakte: werden wie Würfel gerollt und schalten Spezialfähigkeiten frei
+const ARTIFACTS = [
+  { id: 'art_rune',  name: 'Runenstein',     luck: 1,   color: '#9ab8d8' },
+  { id: 'art_shell', name: 'Muschelamulett', luck: 2.5, color: '#5ae8e0' },
+  { id: 'art_idol',  name: 'Goldenes Idol',  luck: 6,   color: '#ffc92e' },
+  { id: 'art_orb',   name: 'Sternenkugel',   luck: 16,  color: '#b86aff' },
+  { id: 'art_heart', name: 'Abgrundherz',    luck: 50,  color: '#ff3a6a' },
+];
+const ART_AREA_WEIGHTS = [[90, 10, 0, 0, 0], [65, 28, 7, 0, 0], [45, 33, 17, 5, 0], [30, 32, 25, 11, 2], [18, 28, 30, 18, 6]];
+ARTIFACTS.forEach(d => { ITEMS[d.id] = { name: d.name, kind: 'artifact', luck: d.luck, color: d.color, desc: 'Rollt eine Spezialfähigkeit · Glück ×' + d.luck }; });
+DROP.art = 0.0007;
+
+const ABIL_RARITIES = [
+  { id: 'common', name: 'Gewöhnlich', color: '#c8d2e0', w: 1000 },
+  { id: 'rare',   name: 'Selten',     color: '#5ac8ff', w: 350 },
+  { id: 'epic',   name: 'Episch',     color: '#c87aff', w: 90 },
+  { id: 'leg',    name: 'Legendär',   color: '#ffb03a', w: 18 },
+  { id: 'myth',   name: 'Mythisch',   color: '#ff4f72', w: 2.5 },
+  { id: 'god',    name: 'Göttlich',   color: '#fff07a', w: 0.3 },
+];
+const ABIL_LUCK_EXP = 0.35, ABIL_MAX_LVL = 10, ABIL_SLOTS = 3;
+// kind: burst = fängt sofort Fische · buff = Zeit-Bonus · coins · items · reset · harpoon (Boss)
+const ABILITIES = [
+  { id: 'granate',    name: 'Granate',            r: 0, cd: 60,  kind: 'burst', fx: 'grenade',  n: 4,  nl: 1,   luck: 2,   desc: 'Wirft eine Granate in den Teich – die Explosion spült sofort Fische an Land' },
+  { id: 'koeder',     name: 'Köderwolke',         r: 0, cd: 120, kind: 'buff',  fx: 'aura', dur: 30, eff: { speed: 0.5 },  desc: 'Eine Wolke aus Ködern: alle angeln schneller' },
+  { id: 'pilz',       name: 'Glückspilz',         r: 0, cd: 120, kind: 'buff',  fx: 'aura', dur: 30, eff: { luck: 0.6 },   desc: 'Ein Glückspilz am Teich: mehr Glück für alle' },
+  { id: 'netz',       name: 'Netzwurf',           r: 0, cd: 90,  kind: 'burst', fx: 'net',      n: 8,  nl: 2,   luck: 1,   desc: 'Ein großes Netz holt einen ganzen Schwung Fische' },
+  { id: 'muenz',      name: 'Münzregen',          r: 0, cd: 150, kind: 'coins', fx: 'coins', secs: 40,                    desc: 'Coins regnen vom Himmel' },
+  { id: 'dynamit',    name: 'Dynamit',            r: 1, cd: 120, kind: 'burst', fx: 'dynamite', n: 10, nl: 3,   luck: 3,   desc: 'Eine gewaltige Explosion – viele Fische mit mehr Glück' },
+  { id: 'gold',       name: 'Goldrausch',         r: 1, cd: 180, kind: 'buff',  fx: 'aura', dur: 30, eff: { variant: 3 }, desc: 'Goldene und Regenbogen-Fische viel häufiger' },
+  { id: 'strudel',    name: 'Strudel',            r: 1, cd: 150, kind: 'buff',  fx: 'whirl', dur: 25, eff: { mwait: 0.5, perfect: 0.25 }, desc: 'Ein Strudel treibt dir die Fische zu: schneller Biss, größeres Perfekt-Fenster' },
+  { id: 'taucher',    name: 'Schatztaucher',      r: 1, cd: 180, kind: 'items', fx: 'bubbles', rolls: 5, rl: 1,           desc: 'Taucht nach Schätzen und bringt Items mit' },
+  { id: 'boerse',     name: 'Fischbörse',         r: 1, cd: 180, kind: 'buff',  fx: 'aura', dur: 40, eff: { value: 1 },    desc: 'Die Preise explodieren: Fische sind viel mehr wert' },
+  { id: 'blitz',      name: 'Blitzschlag',        r: 2, cd: 240, kind: 'burst', fx: 'bolt',     n: 3,  nl: 1,   luck: 25,  desc: 'Ein Blitz schlägt ein und betäubt seltene Fische' },
+  { id: 'klon',       name: 'Klonarmee',          r: 2, cd: 240, kind: 'buff',  fx: 'aura', dur: 30, eff: { clone: 0.25 }, desc: 'Fischer fangen viel öfter einen zusätzlichen Klon' },
+  { id: 'zeit',       name: 'Zeitsprung',         r: 2, cd: 600, kind: 'reset', fx: 'time',                               desc: 'Setzt die Abklingzeit aller anderen Fähigkeiten sofort zurück' },
+  { id: 'harpune',    name: 'Titanharpune',       r: 2, cd: 300, kind: 'harpoon', fx: 'harpoon', dmg: 1500, n: 5, nl: 1, luck: 10, desc: 'Riesiger Schaden am Weltboss – ohne Boss spießt sie seltene Fische auf' },
+  { id: 'tsunami',    name: 'Tsunami',            r: 3, cd: 420, kind: 'burst', fx: 'wave',     n: 30, nl: 5,   luck: 2,   desc: 'Eine Riesenwelle spült eine Flut von Fischen an Land' },
+  { id: 'midas',      name: 'Midas-Hand',         r: 3, cd: 420, kind: 'buff',  fx: 'aura', dur: 30, eff: { value: 2, variant: 1 }, desc: 'Alles wird zu Gold: riesiger Fischwert und mehr goldene Fische' },
+  { id: 'stern',      name: 'Sternenfall',        r: 3, cd: 480, kind: 'burst', fx: 'stars',    n: 5,  nl: 1,   luck: 120, desc: 'Sterne stürzen in den Teich und bringen extrem seltene Fische' },
+  { id: 'regenbogen', name: 'Regenbogenwurf',     r: 4, cd: 600, kind: 'burst', fx: 'rainbow',  n: 1,  nl: 0.34, luck: 20, vr: 2, desc: 'Fängt garantiert Regenbogen-Fische' },
+  { id: 'leviathan',  name: 'Ruf des Leviathans', r: 4, cd: 600, kind: 'buff',  fx: 'aura', dur: 45, eff: { luck: 2, speed: 1 }, desc: 'Der Leviathan erwacht: dreifaches Glück und doppeltes Tempo' },
+  { id: 'zorn',       name: 'Göttlicher Zorn',    r: 5, cd: 900, kind: 'burst', fx: 'divine',   n: 60, nl: 6,   luck: 50, dur: 60, eff: { luck: 1, value: 1, speed: 1, variant: 1 }, desc: 'Die Götter greifen ein: eine Flut seltenster Fische und eine Minute lang alles verdoppelt' },
+];
+const ABIL = {}; ABILITIES.forEach(A => ABIL[A.id] = A);
+
+// Fähigkeitenbaum: vierter Zweig für die Spezialfähigkeiten
+SKILL_BRANCHES.push({ id: 'artifact', name: 'Artefaktmeister', color: '#c87aff', skills: [
+  { id: 'focus',  name: 'Fokus',       max: 5, stat: 'abcd',    per: 0.06, text: l => '−' + l * 6 + '% Abklingzeit der Spezialfähigkeiten' },
+  { id: 'might',  name: 'Urkraft',     max: 5, stat: 'abpow',   per: 0.1,  text: l => '+' + l * 10 + '% Stärke der Spezialfähigkeiten' },
+  { id: 'endure', name: 'Ausdauer',    max: 5, stat: 'abdur',   per: 0.15, text: l => '+' + l * 15 + '% Wirkungsdauer der Spezialfähigkeiten' },
+  { id: 'relic',  name: 'Reliktkunde', max: 5, stat: 'artluck', per: 0.2,  text: l => '+' + l * 20 + '% Artefakt-Glück' + (l >= 3 ? ', +1 Fähigkeitsplatz' : ' (ab Stufe 3: +1 Platz)') } ] });
+SKILL_BRANCHES[3].skills.forEach((k, i) => { k.branch = 'artifact'; k.idx = i; SKILLS[k.id] = k; });
+
+ACHIEVEMENTS.push(
+  A_('petslot2', 'Rudelführer',    'Schalte einen zweiten Begleiter-Platz frei', 2, s => s.petSlots || 1, 5e9),
+  A_('petslot5', 'Arche Noah',     'Habe 5 Begleiter gleichzeitig aktiv', 5, s => (s.petsOn || []).length, 5e14),
+  A_('abil1',    'Entfesselt',     'Rolle deine erste Spezialfähigkeit', 1, s => s.stats.abilRolls, 1e5),
+  A_('abil10',   'Arsenal',        'Besitze 10 verschiedene Spezialfähigkeiten', 10, s => Object.keys(s.abil || {}).length, 5e9),
+  A_('abil20',   'Alle Kräfte',    'Besitze alle 20 Spezialfähigkeiten', 20, s => Object.keys(s.abil || {}).length, 1e14),
+  A_('abiluse',  'Kraftprotz',     'Setze 250 Spezialfähigkeiten ein', 250, s => s.stats.abilUses, 1e10),
+  A_('abilgod',  'Göttlich',       'Rolle eine göttliche Spezialfähigkeit', 1, s => ABILITIES.filter(A => A.r === 5 && s.abil && s.abil[A.id]).length, 1e13),
+);

@@ -38,7 +38,7 @@ function newState() {
     areaCaught: AREAS.map(() => 0),
     fishers: AREAS.map(() => [0, 1, 2, 3, 4, 5].map(newFisher)),
     upgrades: { luck: 0, speed: 0, double: 0, value: 0, offline: 0, autosell: 0, ultra: 0, variant: 0, manual: 0, perfect: 0, triple: 0, deep: 0, bonus: 0, quest: 0, hire: 0, goldval: 0, items: 0, potion: 0, mats: 0, smith: 0, clone: 0, dice: 0 },
-    exped: [], pets: {}, pet: '', login: { n: 0, last: '', streak: 0 }, trophies: [], xp: 0, skills: {}, market: null, orders: [], dishes: {},
+    exped: [], pets: {}, pet: '', login: { n: 0, last: '', streak: 0 }, trophies: [], xp: 0, skills: {}, market: null, orders: [], dishes: {}, petSlots: 1, petsOn: [], abil: {}, abEq: [], abCd: {}, abBuff: {},
     epochSeen: Date.now(), prestige: 0, crystals: 0, bossUp: {}, bossPend: {}, bossDone: {}, bossLog: [],
     bait: 0, crew: null, crewClaimed: {}, visitLog: {}, guestbook: [], visitors: [], trades: {}, duels: {},
     friends: {}, ev: { id: '', n: {} }, evHist: {}, evClaimed: {}, season: { id: '', c: 0, b: 0, bf: '', bv: 0 }, seasonPaid: '',
@@ -46,7 +46,7 @@ function newState() {
     indexClaimed: {},
     discoveryClaimed: {},
     achClaimed: {},
-    stats: { expeditions: 0, ordersDone: 0, dishes: 0, loginClaims: 0, prestiges: 0, bossKills: 0, megaKills: 0, bossFights: 0, crystalsTotal: 0, bossDmg: 0, likes: 0, duelsWon: 0, duelsPlayed: 0, tradesDone: 0, baitsGiven: 0, crewJoined: 0, eventsDone: 0, seasonTop10: 0, seasonWins: 0, totalCaught: 0, coinsEarned: 0, fishSold: 0, manualCatches: 0, perfect: 0,
+    stats: { abilRolls: 0, abilUses: 0, expeditions: 0, ordersDone: 0, dishes: 0, loginClaims: 0, prestiges: 0, bossKills: 0, megaKills: 0, bossFights: 0, crystalsTotal: 0, bossDmg: 0, likes: 0, duelsWon: 0, duelsPlayed: 0, tradesDone: 0, baitsGiven: 0, crewJoined: 0, eventsDone: 0, seasonTop10: 0, seasonWins: 0, totalCaught: 0, coinsEarned: 0, fishSold: 0, manualCatches: 0, perfect: 0,
              rarity: RARITIES.map(() => 0), hired: 0, gearUps: 0, tierUps: 0, maxGearLevel: 0,
              potionsUsed: 0, itemsFound: 0, dailyDone: 0, weeklyDone: 0, playTime: 0, enchantRolls: 0, bestEnchant: -1, golden: 0, rainbow: 0 },
     settings: { sound: true, music: true, shake: true, musicVol: 0.5, sfxVol: 0.8, animFrom: 5, fisherVol: 0.4 },
@@ -57,6 +57,7 @@ function newState() {
 // Alte/unvollständige Spielstände auffüllen (inkl. Umstellung Angel-Stufen -> Ausrüstung)
 function migrateState(s) {
   if (s.epochSeen === undefined) s.epochSeen = 1;   // alte Spielstände: vor jedem globalen Reset entstanden
+  if (!Array.isArray(s.petsOn)) s.petsOn = s.pet ? [s.pet] : [];   // v3.4: mehrere aktive Begleiter
   if (s.dish !== undefined) { if (s.dish && s.dish.until > Date.now()) { s.dishes = s.dishes || {}; s.dishes[s.dish.id] = Math.min(s.dish.until, Date.now() + DISH_MAX); } delete s.dish; }   // v3.3 → mehrere Gerichte
   const d = newState();
   for (const k in d) if (s[k] === undefined) s[k] = d[k];
@@ -185,6 +186,7 @@ function rollItems(s, area, mult) {
   if (Math.random() < DROP.potion * mult) out.push(['pot_coin', 'pot_luck', 'pot_speed'][Math.floor(Math.random() * 3)]);
   if (Math.random() < DROP.mega * mult) out.push('pot_mega');
   if (Math.random() < DROP.dice * mult) out.push(pickDice(area, Math.random()));
+  if (Math.random() < DROP.art * mult) out.push(pickArtifact(area, Math.random()));
   out.forEach(id => { addItem(s, id, 1); s.stats.itemsFound++; itemQuest(s, id, 1); });
   if (out.length) questEvent(s, 'item', out.length);
   return out;
@@ -477,6 +479,7 @@ function simulateOffline(s, seconds) {
       const drop = (id, p) => { const n = randRound(events * p * im); if (n > 0) items[id] = (items[id] || 0) + n; };
       const dw = DICE_AREA_WEIGHTS[a], dt = dw.reduce((x, y) => x + y, 0);
       DICE.forEach((d, k) => drop(d.id, DROP.dice * dw[k] / dt));
+      const aw = ART_AREA_WEIGHTS[a], at = aw.reduce((x, y) => x + y, 0); ARTIFACTS.forEach((d, k) => { if (aw[k]) drop(d.id, DROP.art * aw[k] / at); });
       drop('mat_' + a, DROP.mat * mm); drop('tmat_' + a, DROP.tmat * mm);
       ['pot_coin', 'pot_luck', 'pot_speed'].forEach(id => drop(id, DROP.potion / 3));
       drop('pot_mega', DROP.mega);
@@ -700,7 +703,8 @@ function xbCalc(s) {
   const D = daytimeNow(now); for (const k in D.eff) add(k, D.eff[k]);
   for (const id in (s.dishes || {})) if (s.dishes[id] > now) { const d = DISHES.find(x => x.id === id); if (d) for (const k in d.eff) add(k, d.eff[k]); }
   for (const id in (s.skills || {})) { const K = SKILLS[id]; if (K) add(K.stat, K.per * s.skills[id]); }
-  if (s.pet && s.pets && s.pets[s.pet] !== undefined) { const P = PETS.find(p => p.id === s.pet); if (P && P.stat) add(P.stat, P.base + P.per * s.pets[s.pet]); }
+  (s.petsOn || []).forEach(id => { if (s.pets && s.pets[id] !== undefined) { const P = PETS.find(p => p.id === id); if (P && P.stat) add(P.stat, P.base + P.per * s.pets[id]); } });
+  for (const id in (s.abBuff || {})) if (s.abBuff[id] > now && typeof ABIL !== 'undefined' && ABIL[id] && ABIL[id].eff) { const m = abilMult(s, id); for (const k in ABIL[id].eff) add(k, ABIL[id].eff[k] * m); }
   (s.trophies || []).forEach(t => { if (t) { const pk = parseKey(t); if (pk.f) add('luck', trophyBonus(pk.f, pk.v)); } });
   return v;
 }
@@ -731,7 +735,7 @@ function claimExped(s, k) {
   return { coins, items, fish, cr, E };
 }
 // ---------- Begleiter ----------
-function buyPet(s, id) { const P = PETS.find(p => p.id === id); if (!P || s.pets[id] !== undefined || s.unlockedAreas <= P.needArea || s.coins < P.cost) return false; s.coins -= P.cost; s.pets[id] = 0; if (!s.pet) s.pet = id; xbInvalidate(); return true; }
+function buyPet(s, id) { const P = PETS.find(p => p.id === id); if (!P || s.pets[id] !== undefined || s.unlockedAreas <= P.needArea || s.coins < P.cost) return false; s.coins -= P.cost; s.pets[id] = 0; if (!s.petsOn) s.petsOn = []; if (s.petsOn.length < petSlots(s)) s.petsOn.push(id); s.pet = s.petsOn[0] || ''; xbInvalidate(); return true; }
 function levelPet(s, id) { const P = PETS.find(p => p.id === id); const l = s.pets[id]; if (!P || l === undefined || l >= PET_MAX) return false; const c = petLevelCost(P, l); if (s.coins < c) return false; s.coins -= c; s.pets[id] = l + 1; xbInvalidate(); return true; }
 // ---------- Login-Bonus ----------
 function loginReady(s) { return s.login.last !== dayKey(); }
@@ -829,4 +833,65 @@ function cook(s, id) {
   for (const k in s.dishes) if (s.dishes[k] <= now) delete s.dishes[k];
   s.stats.dishes++; xbInvalidate();
   return true;
+}
+
+
+// ============================================================
+//  v3.4 Logik: Begleiter-Plätze, Artefakte & Spezialfähigkeiten
+// ============================================================
+function petSlots(s) { return s.petSlots || 1; }
+function petSlotNext(s) { return PET_SLOTS[petSlots(s)] || null; }
+function canBuyPetSlot(s) {
+  const c = petSlotNext(s); if (!c || s.unlockedAreas <= c.needArea || s.coins < c.coins) return false;
+  for (const id in c.items) if ((s.items[id] || 0) < c.items[id]) return false;
+  return true;
+}
+function buyPetSlot(s) {
+  if (!canBuyPetSlot(s)) return false;
+  const c = petSlotNext(s); s.coins -= c.coins; for (const id in c.items) removeItem(s, id, c.items[id]);
+  s.petSlots = petSlots(s) + 1; return true;
+}
+function petOn(s, id) { return (s.petsOn || []).includes(id); }
+function togglePet(s, id) {
+  if (s.pets[id] === undefined) return false;
+  const k = s.petsOn.indexOf(id);
+  if (k >= 0) s.petsOn.splice(k, 1);
+  else { if (s.petsOn.length >= petSlots(s)) s.petsOn.shift(); s.petsOn.push(id); }   // volle Plätze: der älteste macht Platz
+  s.pet = s.petsOn[0] || ''; xbInvalidate(); return true;
+}
+// --- Spezialfähigkeiten ---
+function skillStat(s, stat) { let v = 0; for (const id in (s.skills || {})) { const K = SKILLS[id]; if (K && K.stat === stat) v += K.per * s.skills[id]; } return v; }
+function abilSlots(s) { return ABIL_SLOTS + (((s.skills && s.skills.relic) || 0) >= 3 ? 1 : 0); }
+function abilLvlMult(l) { return 1 + 0.12 * ((l || 1) - 1); }
+function abilMult(s, id) { return abilLvlMult(s.abil[id]) * (1 + skillStat(s, 'abpow')); }        // Stärke (Stufe × Urkraft)
+function abilCd(s, id) { return ABIL[id].cd * 1000 * (1 - Math.min(0.4, skillStat(s, 'abcd'))); }
+function abilDur(s, id) { return (ABIL[id].dur || 0) * 1000 * (1 + skillStat(s, 'abdur')); }
+function abilCount(s, id) { const A = ABIL[id]; return Math.max(1, Math.round((A.n + A.nl * ((s.abil[id] || 1) - 1)) * (1 + skillStat(s, 'abpow')))); }
+function artLuck(s, id) { return ITEMS[id].luck * (1 + skillStat(s, 'artluck')); }
+function abilWeights(luck) { return ABIL_RARITIES.map((r, i) => r.w * Math.pow(luck, i * ABIL_LUCK_EXP)); }
+function abilChances(luck) { const w = abilWeights(luck), t = w.reduce((a, b) => a + b, 0); return w.map(x => x / t); }
+function pickArtifact(area, r) {
+  const w = ART_AREA_WEIGHTS[area]; let t = w.reduce((a, b) => a + b, 0) * r;
+  for (let i = 0; i < w.length; i++) { t -= w[i]; if (t < 0) return ARTIFACTS[i].id; }
+  return ARTIFACTS[0].id;
+}
+function rollAbility(s, artId) {
+  if (!ITEMS[artId] || ITEMS[artId].kind !== 'artifact' || !(s.items[artId] > 0)) return null;
+  removeItem(s, artId, 1);
+  const w = abilWeights(artLuck(s, artId)); let t = w.reduce((a, b) => a + b, 0) * Math.random(), r = 0;
+  for (; r < w.length - 1; r++) { t -= w[r]; if (t < 0) break; }
+  const pool = ABILITIES.filter(A => A.r === r), A = pool[Math.floor(Math.random() * pool.length)];
+  const had = s.abil[A.id] || 0; let cr = 0;
+  if (had >= ABIL_MAX_LVL) { cr = 5 * (r + 1) * (r + 1); s.crystals = (s.crystals || 0) + cr; s.stats.crystalsTotal += cr; }   // schon maximal → Kristalle
+  else s.abil[A.id] = had + 1;
+  if (!had && s.abEq.length < abilSlots(s)) s.abEq.push(A.id);
+  s.stats.abilRolls++;
+  return { id: A.id, r, lvl: s.abil[A.id], isNew: !had, cr, art: artId };
+}
+function abilReady(s, id) { return (s.abCd[id] || 0) <= Date.now(); }
+function equipAbil(s, id) {
+  if (!s.abil[id]) return false;
+  const k = s.abEq.indexOf(id); if (k >= 0) { s.abEq.splice(k, 1); return true; }
+  if (s.abEq.length >= abilSlots(s)) s.abEq.pop();
+  s.abEq.push(id); return true;
 }

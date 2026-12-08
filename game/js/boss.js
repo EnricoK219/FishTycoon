@@ -86,6 +86,16 @@ const Boss = {
     if (manual && !VISIT && d > 0) addText(POND.x + (Math.random() - 0.5) * 160, POND.y - 120 - Math.random() * 40, '−' + fmt(d), '#ff5a6a', manual ? 28 : 16, 1.1);
     if (st.total + d >= st.hp) this.send(c, true);
   },
+  active() { const c = this.current(); return c && Date.now() >= c.start && this.killedId !== c.id ? c : null; },
+  direct(d0) {   // Spezialfähigkeit (Titanharpune): fester Schaden, ignoriert den Frostpanzer
+    const c = this.active(); if (!c) return 0;
+    const st = this.state(c); if (st.total >= st.hp) return 0;
+    const M = this.my(c.id); M.mega = c.mega; M.end = c.end; M.name = c.name;
+    const d = Math.round(d0 * (1 + bossUpl('harpune') * 0.1) * (1 + xb(S, 'boss')));
+    M.d += d; S.stats.bossDmg += d; socialBoss(S, d); this.hit = gameTime;
+    if (st.total + d >= st.hp) this.send(c, true);
+    return d;
+  },
   waitMult() { const c = this.current(); return c && Date.now() >= c.start ? 1 - bossUpl('schnur') * 0.08 : 1; },
   async send(c, force) {
     const M = S.bossPend[c.id]; if (!M || !Online.enabled) return;
@@ -124,7 +134,8 @@ const Boss = {
         items[['pot_luck', 'pot_coin', 'pot_speed'][Math.floor(Math.random() * 3)]] = c.mega ? 4 : 2;
         items['mat_' + ar] = c.mega ? 12 : 4;
         if (Math.random() < (c.mega ? 1 : 0.35)) items['tmat_' + ar] = c.mega ? 3 : 1;
-        if (c.mega) { S.stats.megaKills++; items.pot_mega = 2; items[eventDice(S)] = 2; }
+        items[pickArtifact(ar, Math.random())] = (c.mega ? 2 : 1);
+        if (c.mega) { S.stats.megaKills++; items.pot_mega = 2; items[eventDice(S)] = 2; { const ah = ARTIFACTS[Math.min(4, 2 + Math.floor(Math.random() * 3))].id; items[ah] = (items[ah] || 0) + 1; } }
         else if (Math.random() < 0.25) items[eventDice(S)] = 1;
       }
       if (coins) earn(S, coins);
