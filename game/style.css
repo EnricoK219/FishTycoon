@@ -1231,3 +1231,6 @@ body.rare-active #abil-bar, body.visiting #abil-bar { opacity: 0; pointer-events
 .ab-card.eq { background: color-mix(in srgb, var(--rc) 14%, rgba(0,0,0,0.35)); box-shadow: inset 0 0 0 0.12rem var(--rc); }
 .ab-card.unknown { opacity: 0.55; justify-content: center; min-height: 8rem; } .ab-card.unknown .ab-ic { opacity: 0.6; width: 2rem; height: 2rem; }
 .ab-card.r5:not(.unknown) { background: linear-gradient(160deg, rgba(255,90,90,0.15), rgba(255,210,58,0.15), rgba(90,200,255,0.15), rgba(200,90,255,0.15)); }
+/* ===== Updates ===== */
+.upd-row .sub .ok { color: #6aff7a; } .upd-row .sub .warn { color: #ff8a7a; }
+.upd-bar { margin-top: 0.3rem; max-width: 22rem; height: 0.6rem; } .upd-bar > div { background: linear-gradient(90deg, #43a8ff, #6aff7a); }

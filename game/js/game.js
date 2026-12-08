@@ -553,4 +553,5 @@ function frame(now) {
   Boss.init();
   Features.init();
   Abil.init();
+  Upd.init();
 })();

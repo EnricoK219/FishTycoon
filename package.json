@@ -1,34 +1,60 @@
 {
   "name": "angel-tycoon",
-  "version": "3.4.3",
+  "version": "3.5.0",
   "description": "Angel Tycoon - Fishing Incremental",
   "main": "main.js",
   "author": "Rico",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable",
-    "dist:setup": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "dist:portable": "electron-builder --win portable",
+    "release": "electron-builder --win nsis --publish always"
   },
   "build": {
     "appId": "de.rico.angeltycoon",
     "productName": "Angel Tycoon",
     "files": [
       "main.js",
+      "preload.js",
       "game/**/*"
     ],
     "win": {
       "target": [
-        "portable"
+        "nsis"
       ],
       "signAndEditExecutable": false
     },
     "portable": {
       "artifactName": "AngelTycoon.exe"
-    }
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "AngelTycoon-Setup-${version}.${ext}",
+      "shortcutName": "Angel Tycoon",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "EnricoK219",
+        "repo": "FishTycoon",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EnricoK219/FishTycoon.git"
   }
 }

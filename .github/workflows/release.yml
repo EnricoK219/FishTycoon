@@ -1,0 +1,53 @@
+# Angel Tycoon – baut bei jeder neuen Version die Windows-Version und veröffentlicht sie als GitHub-Release.
+# Das Spiel (installierte Version) findet das Release dann über „Nach Updates suchen“ automatisch.
+name: Build & Release
+
+on:
+  push:
+    branches: [angel-tycoon-v3.1, main]
+    paths: [package.json]       # nur wenn sich die Version (package.json) ändert
+  workflow_dispatch:            # oder per Hand unter „Actions“ starten
+
+permissions:
+  contents: write               # nötig, um Releases anzulegen und Dateien hochzuladen
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Version prüfen
+        id: v
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" > /dev/null 2>&1; then
+            echo "exists=1" >> "$GITHUB_OUTPUT"
+            echo "Release v$V gibt es schon – nichts zu tun."
+          else
+            echo "exists=0" >> "$GITHUB_OUTPUT"
+            echo "Baue und veröffentliche v$V …"
+          fi
+
+      - name: Abhängigkeiten installieren
+        if: steps.v.outputs.exists == '0'
+        run: npm ci
+
+      - name: Bauen & veröffentlichen (Setup + portable .exe)
+        if: steps.v.outputs.exists == '0'
+        run: npx electron-builder --win nsis portable --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
