@@ -65,6 +65,9 @@ const ICONS = {
   a_moon: _I(null, '<path d="M30 7a17 17 0 1 0 11 27A14 14 0 0 1 30 7z" ' + _D + '/><path d="m12 9 1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" fill="currentColor" stroke-width="1.5"/>'),
   a_crystal: _I(null, '<path d="M14 42 8 24l8-14 6 10z" ' + _D + '/><path d="M22 42 20 18l8-14 8 14-4 24z" ' + _D + '/><path d="M32 42l2-14 6-6 4 10-4 10z" ' + _D + '/><path d="M28 4v38M16 10l6 10" stroke-width="2" opacity=".6"/><path d="M4 42h40"/>'),
   a_sky: _I(null, '<path d="M10 30a7 7 0 0 1 2-13.6A10 10 0 0 1 31 14a8 8 0 0 1 7 16z" ' + _D + '/><circle cx="36" cy="10" r="5"/><path d="M36 1v2M44 10h2M42 4l1.4-1.4" stroke-width="2.4"/><path d="M8 38h8M20 42h12M30 37h10" stroke-width="2.6" opacity=".7"/>'),
+  a_desert: _I(null, '<path d="M4 40 18 14l14 26z" ' + _D + '/><path d="M18 14l6 26"/><path d="M28 40 36 26l10 14" ' + _D + '/><circle cx="38" cy="10" r="4"/><path d="M2 42h44"/>'),
+  a_swamp: _I(null, '<path d="M12 42V22M12 22c-6-2-8-8-4-12 2 4 6 4 8 0 4 4 2 10-4 12z" ' + _D + '/><path d="M30 42V14M27 12h6v8h-6z" ' + _D + '/><path d="M38 42V20M35 18h6v8h-6z" ' + _D + '/><path d="M2 42c4-2 8-2 12 0s8 2 12 0 8-2 12 0 6 2 8 1" stroke-width="2.4"/>'),
+  a_void: _I(null, '<circle cx="24" cy="24" r="6" ' + _D + '/><path d="M24 24c0-10 8-16 16-12M24 24c10 0 16 8 12 16M24 24c0 10-8 16-16 12M24 24c-10 0-16-8-12-16"/><circle cx="40" cy="8" r="1.6" fill="currentColor"/><circle cx="8" cy="40" r="1.6" fill="currentColor"/>'),
   a_volcano: _I(null, '<path d="M4 42 17 18h14l13 24z" ' + _D + '/><path d="M17 18c3 3 4 8 2 13M31 18c-2 3-2 6 0 9"/><path d="M20 12c-1-3 1-5 3-6M27 12c1-2 3-3 5-3M24 10V4" stroke-width="2.6"/>'),
 };
 
@@ -668,7 +671,7 @@ const UI = {
       const p = S.prestige || 0, C = prestigeCheck(S), R = C.R, B = PRESTIGE_BOOST;
       if (C.max) {
         const bl = [['Fischwert', '+' + Math.round(p * B.value * 100) + '%'], ['Glück', '+' + Math.round(p * B.luck * 100) + '%'], ['Tempo', '+' + Math.round(p * B.speed * 100) + '%'], ['Item-Fund', '+' + Math.round(p * B.items * 100) + '%']];
-        return { title: 'Prestige', body: '<div class="pr-head"><div class="pr-stars">' + ICONS.star + '<b>' + p + '</b></div><div class="grow"><div class="pr-title">Prestige ' + p + ' erreicht!</div><div class="sub">Das ist aktuell die höchste Stufe. Weitere Prestige-Stufen kommen in einem späteren Update.</div></div></div>' +
+        return { title: 'Prestige', body: '<div class="pr-head"><div class="pr-stars">' + ICONS.star + '<b>' + p + '</b></div><div class="grow"><div class="pr-title">Prestige ' + p + ' erreicht!</div><div class="sub">Du hast die höchste Prestige-Stufe erreicht – Glückwunsch, Meister der Welten!</div></div></div>' +
           '<div class="pr-box next"><div class="section-title" style="margin-top:0">Deine dauerhaften Boni</div>' + bl.map(r => '<div class="pr-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div>' };
       }
       const boost = q => [['Fischwert', '+' + Math.round(q * B.value * 100) + '%'], ['Glück', '+' + Math.round(q * B.luck * 100) + '%'], ['Tempo', '+' + Math.round(q * B.speed * 100) + '%'], ['Item-Fund', '+' + Math.round(q * B.items * 100) + '%']];
@@ -677,7 +680,7 @@ const UI = {
         '<div class="pr-box next"><div class="section-title" style="margin-top:0">Nach Prestige ' + (p + 1) + '</div>' + boost(p + 1).map(r => '<div class="pr-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '<div class="pr-row"><span>Startkapital</span><b>' + fmt(prestigeStartCoins(p + 1)) + ' Coins</b></div></div></div>';
       const req = (ok, label, cur, need, icon) => '<div class="pr-req ' + (ok ? 'ok' : '') + '"><span class="pr-ic">' + icon + '</span><span class="grow">' + label + '</span>' + (need !== undefined ? '<div class="bar"><div style="width:' + Math.min(100, cur / need * 100) + '%"></div><span>' + fmt(Math.min(cur, need)) + '/' + fmt(need) + '</span></div>' : '') + '<b>' + (ok ? '✔' : '✕') + '</b></div>';
       body += '<div class="section-title">Voraussetzungen</div>' +
-        req(S.unlockedAreas >= PRESTIGE_AREA, AREAS[PRESTIGE_AREA - 1].name + ' freigeschaltet', undefined, undefined, ICONS.a_volcano) +
+        req(S.unlockedAreas >= prestigeArea(p), AREAS[prestigeArea(p) - 1].name + ' freigeschaltet (Gebiet ' + prestigeArea(p) + ')', undefined, undefined, ICONS['a_' + AREAS[prestigeArea(p) - 1].theme]) +
         req(S.coins >= R.coins, 'Coins', S.coins, R.coins, ICONS.coin) +
         Object.keys(R.items).map(id => req((S.items[id] || 0) >= R.items[id], ITEMS[id].name, S.items[id] || 0, R.items[id], '<img src="' + itemIcon(id, 32) + '">')).join('');
       body += '<div class="pr-cols"><div class="pr-box lose"><div class="section-title" style="margin-top:0">Wird zurückgesetzt</div><div class="sub">Coins, Fisch-Inventar, alle Items & Tränke, Fischer & Ausrüstung, normale Upgrades (Auto-Verkauf bleibt), Gebiete (zurück zum Waldteich)</div></div>' +
@@ -760,7 +763,7 @@ const UI = {
         '<div class="section admin-sec"><div class="section-title">Admin: Globaler Reset</div><div class="hint warn-box">Setzt <b>alles für ALLE Spieler</b> zurück: Ranglisten, Wochen-Events, Wochen-Ranglisten, Vereine, Handel, Duelle, Weltboss, Welt-Feed – und jeder Spieler startet beim nächsten Online-Kontakt mit einem neuen Spielstand. Nicht rückgängig zu machen! Braucht das Admin-Passwort aus den Firebase-Regeln.</div>' +
         '<div class="btnrow"><input id="inp-admin" class="keepf" type="password" placeholder="Admin-Passwort" autocomplete="off">' +
         '<button class="btn red" data-act="adminReset">' + (this.adminStep ? 'WIRKLICH ALLES FÜR ALLE LÖSCHEN?' : 'Alles zurücksetzen (alle Spieler)') + '</button></div>' + (this.adminMsg ? '<div class="sub admin-msg">' + esc(this.adminMsg) + '</div>' : '') + '</div>' +
-        '<div class="hint small">Angel Tycoon v3.6 · Leertaste = Angeln · Esc = Menü schließen</div>';
+        '<div class="hint small">Angel Tycoon v3.7 · Leertaste = Angeln · Esc = Menü schließen</div>';
       return { title: 'Einstellungen', body };
     },
   },

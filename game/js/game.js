@@ -397,7 +397,7 @@ function render() {
   const a = viewArea(), A = AREAS[a], theme = A.theme;
   const V = VISIT;
   const FL = V ? ((V.p.world && V.p.world.fishers && V.p.world.fishers[a]) || []).map(f => f ? { hired: true, gear: gearFromSnap(f.g), enchant: f.e >= 0 ? { r: f.e } : null } : { hired: false }) : S.fishers[a];
-  OL = theme === 'moon' ? '#120e2a' : theme === 'volcano' ? '#1a0a08' : theme === 'crystal' ? '#100c26' : theme === 'sky' ? '#2a3050' : '#2b1d12';
+  OL = theme === 'moon' ? '#120e2a' : theme === 'volcano' ? '#1a0a08' : theme === 'crystal' ? '#100c26' : theme === 'sky' ? '#2a3050' : theme === 'swamp' ? '#141c10' : theme === 'void' ? '#06040e' : theme === 'desert' ? '#3a2410' : '#2b1d12';
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   let sx = 0, sy = 0;
   if (fx.shake > 0) { sx = (Math.random() - 0.5) * fx.shake * view.dpr; sy = (Math.random() - 0.5) * fx.shake * view.dpr; }

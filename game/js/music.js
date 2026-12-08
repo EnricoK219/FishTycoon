@@ -13,6 +13,9 @@ const MUSIC_THEMES = {
   moon:     { root: 57, bpm: 58, wave: 'sine',     cutoff: 900,  chords: [[0, 3, 7, 10], [-4, 0, 3, 7], [-7, -4, 0, 3], [-2, 2, 5, 9]], scale: [0, 3, 5, 7, 10], bells: 0.28 },
   crystal:  { root: 59, bpm: 62, wave: 'sine',     cutoff: 1800, chords: [[0, 4, 7, 11], [-1, 2, 7, 11], [-3, 0, 4, 9], [-5, 0, 2, 7]], scale: [0, 2, 4, 7, 11], bells: 0.32 },
   sky:      { root: 64, bpm: 72, wave: 'triangle', cutoff: 2000, chords: [[0, 4, 7, 14], [5, 9, 12, 16], [-3, 0, 4, 11], [7, 11, 14, 17]], scale: [0, 2, 4, 7, 9], bells: 0.22 },
+  desert:   { root: 62, bpm: 74, wave: 'triangle', cutoff: 1300, chords: [[0, 4, 7, 10], [1, 5, 8, 12], [0, 4, 7, 10], [-2, 1, 5, 8]], scale: [0, 1, 4, 5, 7, 8, 10], bells: 0.1, marimba: true },
+  swamp:    { root: 50, bpm: 56, wave: 'sine',     cutoff: 750,  chords: [[0, 3, 7, 10], [-2, 1, 5, 8], [-5, -2, 2, 5], [-4, 0, 3, 7]], scale: [0, 3, 5, 7, 10], bells: 0.16 },
+  void:     { root: 55, bpm: 52, wave: 'sine',     cutoff: 2200, chords: [[0, 7, 14, 19], [-4, 3, 10, 15], [-7, 0, 7, 12], [-2, 5, 12, 17]], scale: [0, 2, 3, 7, 10], bells: 0.35 },
   volcano:  { root: 52, bpm: 66, wave: 'sawtooth', cutoff: 700,  chords: [[0, 3, 7, 10], [-2, 2, 5, 8], [-4, 0, 3, 7], [-5, -1, 2, 7]], scale: [0, 3, 5, 7, 10], bells: 0.1, marimba: true },
 };
 

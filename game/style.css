@@ -1249,3 +1249,13 @@ body.rare-active #abil-bar, body.visiting #abil-bar { opacity: 0; pointer-events
 .r-border-infinite { border-color: #ff7af0 !important; box-shadow: 0 0 2rem rgba(255,122,240,0.9), 0 0 0.6rem rgba(90,200,255,0.8) inset !important; background: rgba(255,122,240,0.12) !important; animation: infGlow 2s linear infinite; }
 @keyframes infGlow { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
 .idx-sep.s3 { border-left-color: #ffb84a; } .idx-sep.s3 b { background: linear-gradient(90deg, #ffb84a, #ff7af0, #5ac8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ===== v3.7: Wüstenoase, Nebelmoor, Weltenrand ===== */
+.theme-desert { background: radial-gradient(circle at 35% 30%, #fff0c0, #e8b05a 55%, #8a5a2a); }
+.theme-swamp  { background: radial-gradient(circle at 35% 30%, #c8e8a0, #4a6a3a 55%, #1a2a14); }
+.theme-void   { background: radial-gradient(circle at 35% 30%, #ff9af8, #5a3aff 50%, #06040e); }
+.tab.theme-desert, .tab.theme-swamp, .tab.theme-void { background: transparent !important; border: none; border-radius: var(--r) var(--r) 0 0; color: var(--mut); }
+.tab.theme-desert.active { color: #ffc85a; border-bottom-color: #ffc85a; } .tab.theme-swamp.active { color: #a8e87a; border-bottom-color: #a8e87a; } .tab.theme-void.active { color: #ff9af8; border-bottom-color: #ff9af8; }
+.area-node.theme-desert, .area-thumb.theme-desert, #side-btns .sq-btn.tele.theme-desert { --acc: #ffc85a; }
+.area-node.theme-swamp, .area-thumb.theme-swamp, #side-btns .sq-btn.tele.theme-swamp { --acc: #a8e87a; }
+.area-node.theme-void, .area-thumb.theme-void, #side-btns .sq-btn.tele.theme-void { --acc: #ff9af8; }

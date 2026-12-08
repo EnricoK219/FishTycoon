@@ -597,7 +597,7 @@ function socialTrack(s, f, n, v) {
 }
 function socialManual(s, n) { socialRoll(s); s.ev.n.manual += n; }
 function socialBoss(s, d) { socialRoll(s); s.ev.n.boss += d; }
-function eventDice(s) { return DICE[Math.min(5, s.unlockedAreas) + (s.unlockedAreas >= 7 ? 1 : 0)].id; }   // ab Himmelssee: Rubinwürfel
+function eventDice(s) { return DICE[Math.min(5, s.unlockedAreas) + (s.unlockedAreas >= 7 ? 1 : 0) + (s.unlockedAreas >= 10 ? 1 : 0)].id; }   // ab Himmelssee: Rubinwürfel
 function eventReward(s, k) {
   const coins = QUEST_REWARD[Math.min(QUEST_REWARD.length - 1, s.unlockedAreas - 1)] * EVENT_TIER_COINS[k];
   const items = [{ pot_luck: 2 }, { pot_coin: 2, pot_speed: 2 }, { pot_mega: 1 }, { [eventDice(s)]: 2, pot_mega: 2 }][k];
@@ -655,7 +655,7 @@ function duelReward(s, won) { return { coins: QUEST_REWARD[Math.min(QUEST_REWARD
 function prestigeCheck(s) {
   const R = prestigeReq(s.prestige || 0), miss = [];
   if ((s.prestige || 0) >= PRESTIGE_MAX) return { R, ok: false, miss: ['max'], max: true };
-  if (s.unlockedAreas < PRESTIGE_AREA) miss.push('area');
+  if (s.unlockedAreas < prestigeArea(s.prestige || 0)) miss.push('area');
   if (s.coins < R.coins) miss.push('coins');
   for (const id in R.items) if ((s.items[id] || 0) < R.items[id]) miss.push(id);
   return { R, ok: !miss.length, miss };

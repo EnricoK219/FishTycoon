@@ -251,7 +251,7 @@ const AREAS = [
       F('grottenschleie','Grottenschleie',  1, 1.1, 'normal', '#3a4a6a', '#a8c8e8', '#2a3a5a', 'none'),
       F('saphirhecht',   'Saphirhecht',     2, 1.0, 'long',   '#2a5ad8', '#a8d0ff', '#1a3aa8', 'scales'),
       F('opalzander',    'Opalzander',      3, 1.0, 'long',   '#e8f0ff', '#ffd0f0', '#8ae8ff', 'gradient'),
-      F('rubinkoi',      'Rubin-Koi',       4, 1.0, 'koi',    '#e81a4a', '#ffd0e0', '#ffffff', 'spots'),
+      F('rubinkoi',      'Rubinflossen-Koi',       4, 1.0, 'koi',    '#e81a4a', '#ffd0e0', '#ffffff', 'spots'),
       F('smaragdforelle','Smaragdforelle',  5, 1.0, 'normal', '#1ac87a', '#c8ffe0', '#0a8a4a', 'gradient'),
       F('hoehlengeist',  'Höhlengeist',     6, 1.0, 'eel',    '#c8e8ff', '#ffffff', '#7ab8e8', 'none'),
       F('prismadrache',  'Prismadrache',    7, 1.0, 'sword',  '#ff7af0', '#7affe8', '#fff07a', 'gradient'),
@@ -322,6 +322,129 @@ const AREAS = [
       { name: 'Iris',    look: { hat: 'wizard',  hatC: '#ff7af0', shirt: '#7a5ad8', skin: '#ffe4d0', hair: '#ff9ad8' } },
     ],
   },
+  {
+    id: 7, name: 'Wüstenoase', theme: 'desert',
+    valueMult: 47000000, fisherBase: 6400000000000, gearBase: 940000000000,
+    unlock: { coins: 2000000000000000, fishFromPrev: 60000 },
+    fish: [
+      F('sandgrundel', 'Sandgrundel', 0, 0.8, 'round', '#e8c070', '#3ad8c8', '#ffd23a', 'spots'),
+      F('dattelbarsch', 'Dattelbarsch', 0, 1.2, 'normal', '#fff0c8', '#c8781a', '#8a5a2a', 'stripes'),
+      F('duenenkarpfen', 'Dünenkarpfen', 1, 0.9, 'round', '#3ad8c8', '#ffd23a', '#e8c070', 'scales'),
+      F('oasenschleie', 'Oasenschleie', 1, 1.1, 'normal', '#c8781a', '#8a5a2a', '#fff0c8', 'none'),
+      F('skorpionhecht', 'Skorpionhecht', 2, 1.0, 'long', '#ffd23a', '#e8c070', '#3ad8c8', 'scales'),
+      F('sphinxzander', 'Sphinx-Zander', 3, 1.0, 'long', '#8a5a2a', '#fff0c8', '#c8781a', 'gradient'),
+      F('pharaokoi', 'Pharao-Koi', 4, 1.0, 'koi', '#e8c070', '#3ad8c8', '#ffd23a', 'spots'),
+      F('skarabaeusforelle', 'Skarabäusforelle', 5, 1.0, 'normal', '#fff0c8', '#c8781a', '#8a5a2a', 'gradient'),
+      F('mumienwels', 'Mumienwels', 6, 1.0, 'eel', '#3ad8c8', '#ffd23a', '#e8c070', 'none'),
+      F('sonnengottfisch', 'Sonnengott-Fisch', 7, 1.0, 'sword', '#c8781a', '#8a5a2a', '#fff0c8', 'gradient'),
+      F('kieselsandling', 'Kieselsandling', 0, 1.0, 'round', '#ffd23a', '#e8c070', '#3ad8c8', 'spots'),
+      F('karawanenbarbe', 'Karawanenbarbe', 0, 0.9, 'long', '#8a5a2a', '#fff0c8', '#c8781a', 'stripes'),
+      F('kaktusbrasse', 'Kaktusbrasse', 1, 1.0, 'round', '#e8c070', '#3ad8c8', '#ffd23a', 'scales'),
+      F('goldsandaland', 'Goldsand-Aland', 1, 1.2, 'normal', '#fff0c8', '#c8781a', '#8a5a2a', 'gradient'),
+      F('wuestenwels', 'Wüstenwels', 2, 1.1, 'eel', '#3ad8c8', '#ffd23a', '#e8c070', 'spots'),
+      F('sandaal', 'Sandaal', 2, 0.9, 'eel', '#c8781a', '#8a5a2a', '#fff0c8', 'gradient'),
+      F('mirageforelle', 'Fata-Morgana-Forelle', 3, 1.1, 'normal', '#ffd23a', '#e8c070', '#3ad8c8', 'scales'),
+      F('obeliskstoer', 'Obelisk-Stör', 4, 1.1, 'shark', '#8a5a2a', '#fff0c8', '#c8781a', 'spots'),
+      F('ankhkarpfen', 'Ankh-Karpfen', 5, 1.1, 'round', '#e8c070', '#3ad8c8', '#ffd23a', 'scales'),
+      F('sandsturmbarbe', 'Sandsturm-Barbe', 6, 1.1, 'normal', '#fff0c8', '#c8781a', '#8a5a2a', 'gradient'),
+      F('duenenriese', 'Dünenriese', 8, 1.0, 'round', '#3ad8c8', '#ffd23a', '#e8c070', 'scales'),
+      F('pyramidenhecht', 'Pyramidenhecht', 8, 1.1, 'long', '#c8781a', '#8a5a2a', '#fff0c8', 'gradient'),
+      F('sultankoi', 'Sultan-Koi', 9, 1.0, 'koi', '#ffd23a', '#e8c070', '#3ad8c8', 'gradient'),
+      F('djinnflossler', 'Dschinn-Flossler', 9, 1.1, 'sword', '#8a5a2a', '#fff0c8', '#c8781a', 'scales'),
+      F('wuestenauge', 'Auge der Wüste', 10, 1.0, 'puffer', '#e8c070', '#3ad8c8', '#ffd23a', 'gradient'),
+    ],
+    rods: ['Dattelangel', 'Skarabäusangel', 'Pharaonenangel'],
+    fishers: [
+      { name: 'Amira', look: { hat: 'hood', hatC: '#e8c070', shirt: '#c8781a', skin: '#c8906a', hair: '#1a0a00' } },
+      { name: 'Tarek', look: { hat: 'bandana', hatC: '#c82a1a', shirt: '#f0e0c0', skin: '#a8703a', hair: '#0a0a0a' } },
+      { name: 'Nefertari', look: { hat: 'flower', hatC: '#3ad8c8', shirt: '#ffd23a', skin: '#c88a5a', hair: '#0a0a1a' } },
+      { name: 'Rashid', look: { hat: 'captain', hatC: '#f0e0c0', shirt: '#5a3a1a', skin: '#8a5a2a', hair: '#1a1008' } },
+      { name: 'Sahra', look: { hat: 'beanie', hatC: '#ffd23a', shirt: '#3ad8c8', skin: '#e0b088', hair: '#3a2010' } },
+      { name: 'Kalif', look: { hat: 'wizard', hatC: '#8a3aff', shirt: '#ffd23a', skin: '#c8885a', hair: '#0a0a0a' } },
+    ],
+  },
+  {
+    id: 8, name: 'Nebelmoor', theme: 'swamp',
+    valueMult: 630000000, fisherBase: 100000000000000, gearBase: 12000000000000,
+    unlock: { coins: 30000000000000000, fishFromPrev: 80000 },
+    fish: [
+      F('moorgrundel', 'Moorgrundel', 0, 0.8, 'round', '#5a7a3a', '#3a2a4a', '#7a5a3a', 'spots'),
+      F('schilfbarsch', 'Schilfbarsch', 0, 1.2, 'normal', '#c8e8a0', '#a8ff7a', '#d8c8ff', 'stripes'),
+      F('schlammkarpfen', 'Schlammkarpfen', 1, 0.9, 'round', '#3a2a4a', '#7a5a3a', '#5a7a3a', 'scales'),
+      F('torfschleie', 'Torfschleie', 1, 1.1, 'normal', '#a8ff7a', '#d8c8ff', '#c8e8a0', 'none'),
+      F('kroetenhecht', 'Krötenhecht', 2, 1.0, 'long', '#7a5a3a', '#5a7a3a', '#3a2a4a', 'scales'),
+      F('irrlichtzander', 'Irrlicht-Zander', 3, 1.0, 'long', '#d8c8ff', '#c8e8a0', '#a8ff7a', 'gradient'),
+      F('hexenkoi', 'Hexen-Koi', 4, 1.0, 'koi', '#5a7a3a', '#3a2a4a', '#7a5a3a', 'spots'),
+      F('nebelforelle', 'Nebelforelle', 5, 1.0, 'normal', '#c8e8a0', '#a8ff7a', '#d8c8ff', 'gradient'),
+      F('moorgeist', 'Moorgeist', 6, 1.0, 'eel', '#3a2a4a', '#7a5a3a', '#5a7a3a', 'none'),
+      F('sumpfdrache', 'Sumpfdrache', 7, 1.0, 'sword', '#a8ff7a', '#d8c8ff', '#c8e8a0', 'gradient'),
+      F('binsengrundel', 'Binsengrundel', 0, 1.0, 'round', '#7a5a3a', '#5a7a3a', '#3a2a4a', 'spots'),
+      F('froschbarbe', 'Froschbarbe', 0, 0.9, 'long', '#d8c8ff', '#c8e8a0', '#a8ff7a', 'stripes'),
+      F('modderbrasse', 'Modderbrasse', 1, 1.0, 'round', '#5a7a3a', '#3a2a4a', '#7a5a3a', 'scales'),
+      F('seerosenaland', 'Seerosen-Aland', 1, 1.2, 'normal', '#c8e8a0', '#a8ff7a', '#d8c8ff', 'gradient'),
+      F('sumpfwels', 'Sumpfwels', 2, 1.1, 'eel', '#3a2a4a', '#7a5a3a', '#5a7a3a', 'spots'),
+      F('moderaal', 'Moder-Aal', 2, 0.9, 'eel', '#a8ff7a', '#d8c8ff', '#c8e8a0', 'gradient'),
+      F('giftforelle', 'Giftforelle', 3, 1.1, 'normal', '#7a5a3a', '#5a7a3a', '#3a2a4a', 'scales'),
+      F('mangrovenstoer', 'Mangroven-Stör', 4, 1.1, 'shark', '#d8c8ff', '#c8e8a0', '#a8ff7a', 'spots'),
+      F('totenkarpfen', 'Totenkarpfen', 5, 1.1, 'round', '#5a7a3a', '#3a2a4a', '#7a5a3a', 'scales'),
+      F('irrwischbarbe', 'Irrwisch-Barbe', 6, 1.1, 'normal', '#c8e8a0', '#a8ff7a', '#d8c8ff', 'gradient'),
+      F('moorriese', 'Moorriese', 8, 1.0, 'round', '#3a2a4a', '#7a5a3a', '#5a7a3a', 'scales'),
+      F('schattenhecht', 'Schattenhecht', 8, 1.1, 'long', '#a8ff7a', '#d8c8ff', '#c8e8a0', 'gradient'),
+      F('hexenkoenig', 'Hexenkönig-Koi', 9, 1.0, 'koi', '#7a5a3a', '#5a7a3a', '#3a2a4a', 'gradient'),
+      F('nebelflossler', 'Nebelflossler', 9, 1.1, 'sword', '#d8c8ff', '#c8e8a0', '#a8ff7a', 'scales'),
+      F('mooresseele', 'Seele des Moores', 10, 1.0, 'puffer', '#5a7a3a', '#3a2a4a', '#7a5a3a', 'gradient'),
+    ],
+    rods: ['Schilfangel', 'Hexenangel', 'Irrlichtangel'],
+    fishers: [
+      { name: 'Morwen', look: { hat: 'hood', hatC: '#3a5a2a', shirt: '#2a3a1a', skin: '#e8d8c0', hair: '#1a1a0a' } },
+      { name: 'Krabat', look: { hat: 'wizard', hatC: '#2a2a3a', shirt: '#4a3a5a', skin: '#f0d0b0', hair: '#0a0a0a' } },
+      { name: 'Ivy', look: { hat: 'flower', hatC: '#a8ff7a', shirt: '#5a7a3a', skin: '#ffe0c8', hair: '#5a8a3a' } },
+      { name: 'Grimm', look: { hat: 'bandana', hatC: '#5a3a2a', shirt: '#3a3a2a', skin: '#c89a7a', hair: '#3a2a1a' } },
+      { name: 'Hagen', look: { hat: 'captain', hatC: '#3a4a3a', shirt: '#5a5a3a', skin: '#d8a878', hair: '#5a5a5a' } },
+      { name: 'Wanda', look: { hat: 'fox', hatC: '#c86a2a', shirt: '#3a5a3a', skin: '#ffe2c8', hair: '#a84a1a' } },
+    ],
+  },
+  {
+    id: 9, name: 'Weltenrand', theme: 'void',
+    valueMult: 8500000000, fisherBase: 1600000000000000, gearBase: 150000000000000,
+    unlock: { coins: 500000000000000000, fishFromPrev: 100000 },
+    fish: [
+      F('leerengrundel', 'Leerengrundel', 0, 0.8, 'round', '#2a1a5a', '#ff7af0', '#7ae8ff', 'spots'),
+      F('schattenbarsch', 'Schattenbarsch', 0, 1.2, 'normal', '#c8a8ff', '#0a0a1a', '#5a3aff', 'stripes'),
+      F('sternstaubkarpfen', 'Sternenstaub-Karpfen', 1, 0.9, 'round', '#ff7af0', '#7ae8ff', '#2a1a5a', 'scales'),
+      F('daemmerschleie', 'Dämmerschleie', 1, 1.1, 'normal', '#0a0a1a', '#5a3aff', '#c8a8ff', 'none'),
+      F('risshecht', 'Riss-Hecht', 2, 1.0, 'long', '#7ae8ff', '#2a1a5a', '#ff7af0', 'scales'),
+      F('portalzander', 'Portal-Zander', 3, 1.0, 'long', '#5a3aff', '#c8a8ff', '#0a0a1a', 'gradient'),
+      F('nexuskoi', 'Nexus-Koi', 4, 1.0, 'koi', '#2a1a5a', '#ff7af0', '#7ae8ff', 'spots'),
+      F('aetherforelle', 'Äther-Forelle', 5, 1.0, 'normal', '#c8a8ff', '#0a0a1a', '#5a3aff', 'gradient'),
+      F('leerengeist', 'Leerengeist', 6, 1.0, 'eel', '#ff7af0', '#7ae8ff', '#2a1a5a', 'none'),
+      F('weltendrache', 'Weltendrache', 7, 1.0, 'sword', '#0a0a1a', '#5a3aff', '#c8a8ff', 'gradient'),
+      F('staubgrundel', 'Staubgrundel', 0, 1.0, 'round', '#7ae8ff', '#2a1a5a', '#ff7af0', 'spots'),
+      F('splitterbarbe', 'Splitterbarbe', 0, 0.9, 'long', '#5a3aff', '#c8a8ff', '#0a0a1a', 'stripes'),
+      F('nachtbrasse', 'Nachtbrasse', 1, 1.0, 'round', '#2a1a5a', '#ff7af0', '#7ae8ff', 'scales'),
+      F('zwielichtaland', 'Zwielicht-Aland', 1, 1.2, 'normal', '#c8a8ff', '#0a0a1a', '#5a3aff', 'gradient'),
+      F('gravitationswels', 'Gravitationswels', 2, 1.1, 'eel', '#ff7af0', '#7ae8ff', '#2a1a5a', 'spots'),
+      F('raumaal', 'Raum-Aal', 2, 0.9, 'eel', '#0a0a1a', '#5a3aff', '#c8a8ff', 'gradient'),
+      F('zeitforelle', 'Zeitforelle', 3, 1.1, 'normal', '#7ae8ff', '#2a1a5a', '#ff7af0', 'scales'),
+      F('singularstoer', 'Singularitäts-Stör', 4, 1.1, 'shark', '#5a3aff', '#c8a8ff', '#0a0a1a', 'spots'),
+      F('paradoxkarpfen', 'Paradox-Karpfen', 5, 1.1, 'round', '#2a1a5a', '#ff7af0', '#7ae8ff', 'scales'),
+      F('quantenbarbe', 'Quanten-Barbe', 6, 1.1, 'normal', '#c8a8ff', '#0a0a1a', '#5a3aff', 'gradient'),
+      F('leerenriese', 'Leerenriese', 8, 1.0, 'round', '#ff7af0', '#7ae8ff', '#2a1a5a', 'scales'),
+      F('dimensionshecht', 'Dimensionshecht', 8, 1.1, 'long', '#0a0a1a', '#5a3aff', '#c8a8ff', 'gradient'),
+      F('weltenkoenig', 'Weltenkönig-Koi', 9, 1.0, 'koi', '#7ae8ff', '#2a1a5a', '#ff7af0', 'gradient'),
+      F('sphaerenflossler', 'Sphärenflossler', 9, 1.1, 'sword', '#5a3aff', '#c8a8ff', '#0a0a1a', 'scales'),
+      F('endeallerdinge', 'Das Ende aller Dinge', 10, 1.0, 'puffer', '#2a1a5a', '#ff7af0', '#7ae8ff', 'gradient'),
+    ],
+    rods: ['Schattenangel', 'Rissangel', 'Weltenangel'],
+    fishers: [
+      { name: 'Nyx', look: { hat: 'hood', hatC: '#1a1030', shirt: '#2a1a4a', skin: '#e8d8f0', hair: '#0a0a1a' } },
+      { name: 'Orion', look: { hat: 'wizard', hatC: '#5a3aff', shirt: '#1a1a3a', skin: '#c8a080', hair: '#e8e8ff' } },
+      { name: 'Vega', look: { hat: 'flower', hatC: '#ff7af0', shirt: '#5a3aa8', skin: '#fff0f0', hair: '#c8a8ff' } },
+      { name: 'Kael', look: { hat: 'bandana', hatC: '#7ae8ff', shirt: '#1a1a2a', skin: '#8a5a3a', hair: '#0a0a0a' } },
+      { name: 'Lyra', look: { hat: 'beanie', hatC: '#c8a8ff', shirt: '#3a2a6a', skin: '#ffe8dc', hair: '#ff9ad8' } },
+      { name: 'Zenith', look: { hat: 'captain', hatC: '#ffd23a', shirt: '#0a0a1a', skin: '#d8a880', hair: '#ffffff' } },
+    ],
+  },
 ];
 
 // Varianten: jeder Fisch kann Normal, Golden oder Regenbogen sein
@@ -358,6 +481,15 @@ const BEYOND_FISH = [
   ['Himmelskaiser', 'Wolkenorakel', 'Aurora-Rochen', 'Sturmwal', 'Engels-Koi', 'Windpriester', 'Gewitterhai', 'Regenbogen-Aal',
    'Sonnenphönix', 'Himmelsherz', 'Zephyrdrache', 'Wolkenleviathan', 'Lichtnova', 'Windgeist', 'Olymp-Wächter',
    'Herz des Himmels', 'Ewiger Horizont', 'Sphärenklang', 'Der Himmelsgott', 'Goldene Unendlichkeit'],
+  ['Pharaonenkaiser', 'Sphinx-Orakel', 'Sandsturm-Rochen', 'Dünenwal', 'Skarabäus-Koi', 'Sonnenpriester', 'Oasenhai', 'Goldsand-Aal',
+   'Wüstenphönix', 'Herz der Oase', 'Sanddrache', 'Karawanen-Leviathan', 'Sonnennova', 'Wüstengeist', 'Pyramidenwächter',
+   'Herz der Wüste', 'Ewige Dünen', 'Sand der Zeit', 'Der Sonnengott', 'Sandfarbene Unendlichkeit'],
+  ['Moorkaiser', 'Hexenorakel', 'Nebel-Rochen', 'Sumpfwal', 'Irrlicht-Koi', 'Krötenpriester', 'Schlammhai', 'Totenlicht-Aal',
+   'Sumpfphönix', 'Herz des Nebels', 'Moordrache', 'Sumpf-Leviathan', 'Giftnova', 'Nebelgeist', 'Moorwächter',
+   'Herz des Moores', 'Ewiger Nebel', 'Fluch der Tiefe', 'Der Moorgott', 'Grüne Endlosigkeit'],
+  ['Leerenkaiser', 'Rissorakel', 'Dimensions-Rochen', 'Nichtswal', 'Paradox-Koi', 'Zeitpriester', 'Schattenhai', 'Nexus-Aal',
+   'Leerenphönix', 'Herz der Leere', 'Weltenfresser', 'Nichts-Leviathan', 'Antimaterie-Nova', 'Echo der Stille', 'Torwächter',
+   'Herz der Welten', 'Ewiges Nichts', 'Ende der Zeit', 'Der Leerengott', 'Schwarze Unendlichkeit'],
 ];
 const BEYOND_PAL = [
   ['#2a8a3a', '#a8ff8a', '#ffd23a', '#1a5a2a', '#5affb0', '#c8ff5a'],
@@ -367,6 +499,9 @@ const BEYOND_PAL = [
   ['#c82a0a', '#ffb03a', '#2a0a0a', '#ff5a1a', '#ffe86a', '#ff2a6a'],
   ['#8a5aff', '#7affe8', '#ff7af0', '#2a2a5a', '#e8f8ff', '#5ae8ff'],
   ['#ffd23a', '#ffffff', '#5ac8ff', '#ff9a7a', '#c8e8ff', '#fff07a'],
+  ['#e8c070', '#3ad8c8', '#fff0c8', '#c8781a', '#ffd23a', '#8a3aff'],
+  ['#5a7a3a', '#a8ff7a', '#3a2a4a', '#c8e8a0', '#d8c8ff', '#7a5a3a'],
+  ['#2a1a5a', '#ff7af0', '#c8a8ff', '#0a0a1a', '#7ae8ff', '#ffffff'],
 ];
 // ---------- 5 Urzeit-Fische pro Gebiet (3× Urzeitlich, 2× Unendlich) ----------
 const PRIMAL_FISH = [
@@ -377,6 +512,9 @@ const PRIMAL_FISH = [
   ['Urfeuer-Drache', 'Pangaea-Wels', 'Magma-Titan', 'Flamme des Anfangs', 'Der Weltenschmied'],
   ['Urkristall-Hai', 'Diamantkoloss', 'Prisma-Urahn', 'Licht der Tiefe', 'Das Ewige Prisma'],
   ['Urwind-Rochen', 'Himmelswal-Ahn', 'Sonnenadler-Fisch', 'Atem der Götter', 'Das Firmament'],
+  ['Urwüsten-Wurm', 'Fossil-Titan', 'Bernstein-Pharao', 'Die Erste Oase', 'Das Sandmeer'],
+  ['Urschlamm-Wurm', 'Moorleichen-Titan', 'Riesen-Urfrosch', 'Der Erste Nebel', 'Der Allsumpf'],
+  ['Ur-Singularität', 'Zeitlosen-Titan', 'Das Weltenei', 'Der Erste Gedanke', 'Das Absolute'],
 ];
 (() => {
   const shapes = ['koi', 'shark', 'sword', 'eel', 'ray', 'long', 'puffer', 'normal', 'round'], pats = ['gradient', 'spots', 'scales', 'stripes', 'gradient'];
@@ -450,7 +588,7 @@ const ITEMS = {
   pot_mega:  { name: 'Regenbogen-Elixier', kind: 'potion', effects: ['coin', 'luck', 'speed'], color: '#ff66d9', desc: 'Alle drei Boosts gleichzeitig' },
 };
 const POTION_EFFECTS = { coin: { name: 'Coins', item: 'pot_coin' }, luck: { name: 'Glück', item: 'pot_luck' }, speed: { name: 'Tempo', item: 'pot_speed' } };
-const MATS = [['Rostiger Haken', 'Bernstein'], ['Eisensplitter', 'Gletscherkristall'], ['Korallenstück', 'Schwarze Perle'], ['Mondstaub', 'Sternenfragment'], ['Obsidiansplitter', 'Feuerherz'], ['Quarzsplitter', 'Prismaherz'], ['Wolkenfeder', 'Sonnenstaub']];
+const MATS = [['Rostiger Haken', 'Bernstein'], ['Eisensplitter', 'Gletscherkristall'], ['Korallenstück', 'Schwarze Perle'], ['Mondstaub', 'Sternenfragment'], ['Obsidiansplitter', 'Feuerherz'], ['Quarzsplitter', 'Prismaherz'], ['Wolkenfeder', 'Sonnenstaub'], ['Sandglas-Scherbe', 'Skarabäus-Amulett'], ['Moorwurzel', 'Irrlicht-Essenz'], ['Leerensplitter', 'Weltenkern']];
 MATS.forEach(([m, t], a) => {
   ITEMS['mat_' + a] = { name: m, kind: 'mat', area: a, desc: 'Material zum Verbessern der Ausrüstung in ' + AREAS[a].name };
   ITEMS['tmat_' + a] = { name: t, kind: 'tmat', area: a, desc: 'Seltenes Material für die nächste Ausrüstungs-Stufe in ' + AREAS[a].name };
@@ -516,6 +654,9 @@ const DICE_AREA_WEIGHTS = [
   [10, 22, 30, 25, 10, 3,     0.5, 0, 0, 0, 0],
   [5, 14, 24, 25, 16, 9,      5, 1.6, 0.35, 0.05, 0],
   [3, 9, 17, 21, 18, 13,      10, 5, 2.2, 0.6, 0.12],
+  [2, 6, 13, 18, 18, 14,      13, 8, 4, 1.4, 0.3],
+  [1, 4, 10, 15, 17, 15,      15, 11, 6.5, 2.8, 0.7],
+  [0.5, 3, 7, 12, 15, 15,     16, 14, 10, 5, 1.5],
 ];
 DICE.forEach(d => { ITEMS[d.id] = { name: d.name, kind: 'dice', luck: d.luck, color: d.color, desc: 'Zum Verzaubern einer Angel · Glück ×' + d.luck }; });
 
@@ -625,7 +766,7 @@ const QUEST_TYPES = [
   { id: 'streak',    text: n => 'Schaffe ' + fmt(n) + ' perfekte Fänge in Folge',      base: [3, 4, 5, 6, 7], set: true },
 ];
 const QUESTS_PER_PERIOD = 999;          // alle Aufgabentypen werden angezeigt
-const QUEST_REWARD = [900, 50000, 2.5e6, 1.2e8, 1.8e9, 2.5e10, 3.2e11];   // pro Aufgabe (es gibt jetzt 26 pro Zeitraum)
+const QUEST_REWARD = [900, 50000, 2.5e6, 1.2e8, 1.8e9, 2.5e10, 3.2e11, 4.2e12, 5.5e13, 7e14];   // pro Aufgabe (es gibt jetzt 26 pro Zeitraum)
 const WEEKLY_COIN_MULT = 10;
 // Wöchentlich = tägliches Ziel × Faktor
 const WEEKLY_MULT = { default: 12, golden: 10, perfect: 8, manual: 8, roll: 8, potion: 6, rainbow: 5, mythic: 8, dice: 8, potionfind: 6,
@@ -633,9 +774,13 @@ const WEEKLY_MULT = { default: 12, golden: 10, perfect: 8, manual: 8, roll: 8, p
 
 // ---------- Prestige ----------
 // Ab dem Vulkansee: alles Wichtige zurücksetzen und dauerhafte Boni bekommen
-const PRESTIGE_AREA = 5;
-const PRESTIGE_MAX = 1;   // weitere Prestige-Stufen kommen in einem späteren Update
-function prestigeReq(p) { return { coins: 2e12 * Math.pow(5, p), items: { mat_4: 40 + 20 * p, tmat_4: 8 + 4 * p, dice_void: 1 + p } }; }
+const PRESTIGE_AREA = 5;   // erstes Prestige: ab Vulkansee
+const PRESTIGE_MAX = 2;    // zweites Prestige: ab Weltenrand (Gebiet 10)
+function prestigeArea(p) { return p >= 1 ? 10 : PRESTIGE_AREA; }
+function prestigeReq(p) {
+  if (p >= 1) return { coins: 1e19, items: { mat_9: 60, tmat_9: 12, dice_infinity: 1 } };
+  return { coins: 2e12, items: { mat_4: 40, tmat_4: 8, dice_void: 1 } };
+}
 const PRESTIGE_BOOST = { value: 0.5, luck: 0.1, speed: 0.05, items: 0.1 };   // pro Prestige-Stufe
 function prestigeStartCoins(p) { return p ? 500 * Math.pow(10, Math.min(p, 8)) : 0; }
 
@@ -852,6 +997,12 @@ const THEMES = {
               water1: '#4a5ad8', water2: '#22266e', waterEdge: '#a8b8ff' },
   crystal:  { grass: '#2c2a44', grass2: '#26243c', grassDark: '#3e3a66', dirt: '#4a4668', dirtDark: '#383454',
               water1: '#3ae8e0', water2: '#1a6aa8', waterEdge: '#c8fff8', wave: '#e8ffff' },
+  desert:   { grass: '#e8c87a', grass2: '#dcb868', grassDark: '#c49a4a', dirt: '#f4dca0', dirtDark: '#d8b878',
+              water1: '#3ad8c8', water2: '#1a8aa8', waterEdge: '#d8fff4' },
+  swamp:    { grass: '#3e5a34', grass2: '#36502e', grassDark: '#2a3e24', dirt: '#5a5038', dirtDark: '#463e2a',
+              water1: '#5a8a4a', water2: '#24402a', waterEdge: '#a8d88a', wave: '#c8f0a8' },
+  void:     { grass: '#15102c', grass2: '#1b1536', grassDark: '#2c2254', dirt: '#2a2448', dirtDark: '#1e1a38',
+              water1: '#6a3aff', water2: '#140a40', waterEdge: '#e0c8ff', wave: '#ffb8f8' },
   sky:      { grass: '#eef6ff', grass2: '#e2eefc', grassDark: '#c4d8f0', dirt: '#f4e2a8', dirtDark: '#dcc488',
               water1: '#8ad4ff', water2: '#4a8ae8', waterEdge: '#ffffff', wave: '#fff3b0' },
 };
@@ -1041,7 +1192,7 @@ const WEATHER = [
   { id: 'storm', name: 'Gewitter', icon: 'storm', w: 1.2, eff: { luck: 0.4 },     text: '+40% Glück – seltene Fische!' },
   { id: 'fog',   name: 'Nebel',    icon: 'fog',   w: 1.5, eff: { variant: 1.0 },  text: 'Golden & Regenbogen doppelt so häufig' },
 ];
-const WEATHER_AREA_NAME = { mountain: { rain: 'Schneefall', storm: 'Schneesturm' }, volcano: { rain: 'Ascheregen', storm: 'Feuersturm' }, moon: { rain: 'Sternenregen', storm: 'Meteoritenschauer' }, crystal: { rain: 'Glitzerregen', storm: 'Kristallsturm' }, sky: { rain: 'Federregen', storm: 'Himmelssturm' } };
+const WEATHER_AREA_NAME = { mountain: { rain: 'Schneefall', storm: 'Schneesturm' }, volcano: { rain: 'Ascheregen', storm: 'Feuersturm' }, moon: { rain: 'Sternenregen', storm: 'Meteoritenschauer' }, crystal: { rain: 'Glitzerregen', storm: 'Kristallsturm' }, sky: { rain: 'Federregen', storm: 'Himmelssturm' }, desert: { rain: 'Sandwehen', storm: 'Sandsturm' }, swamp: { rain: 'Moorregen', storm: 'Nebelsturm' }, void: { rain: 'Sternenstaub', storm: 'Leerensturm' } };
 // --- Tageszeit (ein Tag = 24 Minuten) ---
 const DAY_LEN = 24 * 60 * 1000;
 const DAYTIME = [
@@ -1130,7 +1281,7 @@ const ARTIFACTS = [
   { id: 'art_orb',   name: 'Sternenkugel',   luck: 16,  color: '#b86aff' },
   { id: 'art_heart', name: 'Abgrundherz',    luck: 50,  color: '#ff3a6a' },
 ];
-const ART_AREA_WEIGHTS = [[90, 10, 0, 0, 0], [65, 28, 7, 0, 0], [45, 33, 17, 5, 0], [30, 32, 25, 11, 2], [18, 28, 30, 18, 6], [12, 24, 30, 24, 10], [8, 20, 28, 28, 16]];
+const ART_AREA_WEIGHTS = [[90, 10, 0, 0, 0], [65, 28, 7, 0, 0], [45, 33, 17, 5, 0], [30, 32, 25, 11, 2], [18, 28, 30, 18, 6], [12, 24, 30, 24, 10], [8, 20, 28, 28, 16], [6, 16, 26, 30, 22], [4, 13, 24, 32, 27], [3, 10, 22, 33, 32]];
 ARTIFACTS.forEach(d => { ITEMS[d.id] = { name: d.name, kind: 'artifact', luck: d.luck, color: d.color, desc: 'Rollt eine Spezialfähigkeit · Glück ×' + d.luck }; });
 DROP.art = 0.0007;
 
@@ -1184,4 +1335,14 @@ ACHIEVEMENTS.push(
   A_('abil20',   'Alle Kräfte',    'Besitze alle 20 Spezialfähigkeiten', 20, s => Object.keys(s.abil || {}).length, 1e14),
   A_('abiluse',  'Kraftprotz',     'Setze 250 Spezialfähigkeiten ein', 250, s => s.stats.abilUses, 1e10),
   A_('abilgod',  'Göttlich',       'Rolle eine göttliche Spezialfähigkeit', 1, s => ABILITIES.filter(A => A.r === 5 && s.abil && s.abil[A.id]).length, 1e13),
+);
+
+// ---------- v3.7: Erfolge für die neuen Gebiete & das zweite Prestige ----------
+ACHIEVEMENTS.push(
+  A_('a6', 'Funkelnde Tiefe',  'Schalte die Kristallgrotte frei', 6, s => s.unlockedAreas, 5e11, { dice_ruby: 1 }),
+  A_('a7', 'Über den Wolken',  'Schalte den Himmelssee frei', 7, s => s.unlockedAreas, 5e13, { dice_diamond: 1 }),
+  A_('a8', 'Fata Morgana',     'Schalte die Wüstenoase frei', 8, s => s.unlockedAreas, 5e15, { dice_prism: 1 }),
+  A_('a9', 'Im Nebel verloren', 'Schalte das Nebelmoor frei', 9, s => s.unlockedAreas, 5e16, { dice_sky: 1 }),
+  A_('a10', 'Am Rand der Welt', 'Schalte den Weltenrand frei', 10, s => s.unlockedAreas, 5e17, { dice_infinity: 1 }),
+  A_('prest2', 'Meister der Welten', 'Erreiche Prestige 2', 2, s => s.prestige || 0, 1e6, { pot_mega: 10, dice_sky: 1 }),
 );
